@@ -1,0 +1,32 @@
+# Documentación del Turnero
+
+| Documento | Para qué sirve |
+| --- | --- |
+| [instalacion.md](instalacion.md) | Instalar el turnero en Laragon (desarrollo) y en Hostinger (producción) |
+| [decisiones/](decisiones/) | Decisiones técnicas (formato ADR: contexto, decisión, alternativas, consecuencias) |
+| [sprints/](sprints/) | Plan y resultado de cada sprint |
+
+## Equipo y roles
+
+- **paola**: Project Manager (Scrum) y desarrolladora. Define prioridades, revisa y da el OK de cada paso.
+- **Claude**: planifica, escribe el código y los tests en GitHub y documenta.
+- **Claude Code** (en la compu de paola): baja los cambios, los prueba en Laragon con MySQL y reporta.
+
+## Cómo agregar una decisión
+
+Copiar [`decisiones/0000-plantilla.md`](decisiones/0000-plantilla.md) con el número siguiente.
+Una decisión aceptada no se borra: si cambia, se escribe una nueva que la reemplace.
+
+## Índice de decisiones
+
+| N.º | Decisión | Estado |
+| --- | --- | --- |
+| [0001](decisiones/0001-una-instalacion-por-negocio.md) | Una instalación independiente por negocio | Aceptada |
+| [0002](decisiones/0002-stack-y-kit-de-autenticacion.md) | Laravel 12 + Breeze (Blade) + Livewire 3 + Tailwind | Aceptada |
+| [0003](decisiones/0003-roles-con-enum.md) | Roles con un enum de PHP, sin paquete de permisos | Aceptada |
+| [0004](decisiones/0004-traducciones-en-espanol.md) | Interfaz y emails en español rioplatense | Aceptada |
+| [0005](decisiones/0005-pwa-hecha-a-mano.md) | PWA instalable hecha a mano, sin cachear páginas | Aceptada |
+| [0006](decisiones/0006-negocio-y-horarios.md) | Negocio en una fila y horarios con varias franjas por día | Aceptada |
+| [0007](decisiones/0007-inicio-publico-como-vidriera.md) | El inicio es la vidriera pública del negocio | Aceptada |
+| [0008](decisiones/0008-tests-y-calidad.md) | Tests con Pest en SQLite en memoria, y Pint | Aceptada |
+| [0009](decisiones/0009-public-build-y-deploy.md) | Assets compilados y forma de deploy | Propuesta |
