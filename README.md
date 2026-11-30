@@ -35,6 +35,8 @@ composer install
 copy .env.example .env
 php artisan key:generate
 php artisan migrate
+php artisan db:seed
+php artisan storage:link
 npm ci
 npm run build
 ```
@@ -52,4 +54,6 @@ npm run build
 
 ## Documentación
 
-Las decisiones técnicas están en [`docs/`](docs/).
+- [`docs/instalacion.md`](docs/instalacion.md): instalación en Laragon y en Hostinger.
+- [`docs/decisiones/`](docs/decisiones/): decisiones técnicas (ADR).
+- [`docs/sprints/`](docs/sprints/): plan y resultado de cada sprint.
