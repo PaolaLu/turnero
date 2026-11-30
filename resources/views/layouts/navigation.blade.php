@@ -7,7 +7,7 @@
                 <div class="shrink-0 flex items-center">
                     <a href="{{ route('dashboard') }}" class="flex items-center gap-2">
                         <x-application-logo class="block h-8 w-8 text-indigo-600" />
-                        <span class="font-semibold text-gray-800 truncate max-w-[10rem] sm:max-w-none">{{ config('app.name') }}</span>
+                        <span class="font-semibold text-gray-800 truncate max-w-[10rem] sm:max-w-none">{{ \App\Models\Negocio::actual()->nombre }}</span>
                     </a>
                 </div>
 
@@ -16,6 +16,11 @@
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                         {{ __('Dashboard') }}
                     </x-nav-link>
+                    @if (Auth::user()->isAdmin())
+                        <x-nav-link :href="route('admin.negocio')" :active="request()->routeIs('admin.negocio')">
+                            Mi negocio
+                        </x-nav-link>
+                    @endif
                 </div>
             </div>
 
@@ -71,6 +76,11 @@
             <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                 {{ __('Dashboard') }}
             </x-responsive-nav-link>
+            @if (Auth::user()->isAdmin())
+                <x-responsive-nav-link :href="route('admin.negocio')" :active="request()->routeIs('admin.negocio')">
+                    Mi negocio
+                </x-responsive-nav-link>
+            @endif
         </div>
 
         <!-- Responsive Settings Options -->
