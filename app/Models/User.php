@@ -6,6 +6,7 @@ use App\Enums\Role;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -79,5 +80,24 @@ class User extends Authenticatable implements MustVerifyEmail
     public function isCliente(): bool
     {
         return $this->role === Role::Cliente;
+    }
+
+    /**
+     * Perfil de profesional (si atiende turnos). El admin también puede tener uno.
+     *
+     * @return HasOne<Profesional, $this>
+     */
+    public function profesional(): HasOne
+    {
+        return $this->hasOne(Profesional::class);
+    }
+
+    /**
+     * ¿Puede ingresar al sistema? Un profesional desactivado por el admin, no.
+     * (El admin siempre puede, aunque haya desactivado su propio perfil de profesional.)
+     */
+    public function puedeIngresar(): bool
+    {
+        return ! ($this->isProfesional() && $this->profesional && ! $this->profesional->activo);
     }
 }

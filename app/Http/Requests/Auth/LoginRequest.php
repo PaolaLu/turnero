@@ -50,6 +50,15 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        // Un profesional desactivado por el admin no puede ingresar.
+        if (! Auth::user()->puedeIngresar()) {
+            Auth::guard('web')->logout();
+
+            throw ValidationException::withMessages([
+                'email' => 'Tu cuenta está desactivada. Consultá con el negocio.',
+            ]);
+        }
+
         RateLimiter::clear($this->throttleKey());
     }
 
