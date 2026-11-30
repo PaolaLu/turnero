@@ -20,6 +20,9 @@
                         <x-nav-link :href="route('admin.negocio')" :active="request()->routeIs('admin.negocio')">
                             Mi negocio
                         </x-nav-link>
+                        <x-nav-link :href="route('admin.servicios')" :active="request()->routeIs('admin.servicios')">
+                            Servicios
+                        </x-nav-link>
                     @endif
                 </div>
             </div>
@@ -79,6 +82,9 @@
             @if (Auth::user()->isAdmin())
                 <x-responsive-nav-link :href="route('admin.negocio')" :active="request()->routeIs('admin.negocio')">
                     Mi negocio
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('admin.servicios')" :active="request()->routeIs('admin.servicios')">
+                    Servicios
                 </x-responsive-nav-link>
             @endif
         </div>

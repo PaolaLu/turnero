@@ -18,6 +18,7 @@ Route::get('/dashboard', function () {
 // Panel del administrador del negocio
 Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::view('/negocio', 'admin.negocio')->name('negocio');
+    Route::view('/servicios', 'admin.servicios')->name('servicios');
 });
 
 Route::middleware('auth')->group(function () {
