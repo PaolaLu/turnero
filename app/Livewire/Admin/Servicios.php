@@ -159,7 +159,10 @@ class Servicios extends Component
     public function render()
     {
         return view('livewire.admin.servicios', [
-            'servicios' => Servicio::ordenados()->get(),
+            // Cuántos profesionales activos hacen cada servicio (para el aviso de "nadie lo hace").
+            'servicios' => Servicio::ordenados()
+                ->withCount(['profesionales as profesionales_activos_count' => fn ($q) => $q->where('activo', true)])
+                ->get(),
         ]);
     }
 }

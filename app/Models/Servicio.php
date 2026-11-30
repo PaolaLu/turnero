@@ -6,6 +6,7 @@ use Database\Factories\ServicioFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
  * Un servicio que ofrece el negocio, con su duración y (opcionalmente) su precio.
@@ -34,6 +35,16 @@ class Servicio extends Model
             'activo' => 'boolean',
             'orden' => 'integer',
         ];
+    }
+
+    /**
+     * Profesionales que hacen este servicio.
+     *
+     * @return BelongsToMany<Profesional, $this>
+     */
+    public function profesionales(): BelongsToMany
+    {
+        return $this->belongsToMany(Profesional::class, 'profesional_servicio');
     }
 
     /** Solo los servicios activos. */

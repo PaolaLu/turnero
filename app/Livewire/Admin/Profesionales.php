@@ -4,6 +4,7 @@ namespace App\Livewire\Admin;
 
 use App\Enums\Role;
 use App\Models\Profesional;
+use App\Models\Servicio;
 use App\Models\User;
 use App\Notifications\InvitacionProfesional;
 use Illuminate\Support\Facades\Auth;
@@ -30,6 +31,13 @@ class Profesionales extends Component
 
     public ?string $descripcion = null;
 
+    /**
+     * Ids de los servicios marcados en el formulario.
+     *
+     * @var list<int|string>
+     */
+    public array $serviciosElegidos = [];
+
     /** Mensaje de confirmación que se muestra arriba de la lista. */
     public ?string $aviso = null;
 
@@ -48,6 +56,7 @@ class Profesionales extends Component
         $this->nombre = $profesional->user->name;
         $this->email = $profesional->user->email;
         $this->descripcion = $profesional->descripcion;
+        $this->serviciosElegidos = $profesional->servicios()->pluck('servicios.id')->all();
         $this->mostrarFormulario = true;
     }
 
@@ -61,6 +70,8 @@ class Profesionales extends Component
         $reglas = [
             'nombre' => ['required', 'string', 'max:255'],
             'descripcion' => ['nullable', 'string', 'max:100'],
+            'serviciosElegidos' => ['array'],
+            'serviciosElegidos.*' => ['integer', 'exists:servicios,id'],
         ];
 
         if (! $this->editandoId) {
@@ -76,6 +87,7 @@ class Profesionales extends Component
             'nombre' => 'el nombre',
             'email' => 'el email',
             'descripcion' => 'la descripción',
+            'serviciosElegidos.*' => 'el servicio',
         ];
     }
 
@@ -88,6 +100,7 @@ class Profesionales extends Component
             $profesional = Profesional::with('user')->findOrFail($this->editandoId);
             $profesional->update(['descripcion' => $this->descripcion ?: null]);
             $profesional->user->update(['name' => trim($this->nombre)]);
+            $this->guardarServicios($profesional);
             $this->aviso = 'Cambios guardados.';
         } else {
             $this->validarEmailLibre();
@@ -102,7 +115,7 @@ class Profesionales extends Component
                 $user->role = Role::Profesional;
                 $user->save();
 
-                $user->profesional()->create(['descripcion' => $this->descripcion ?: null]);
+                $this->guardarServicios($user->profesional()->create(['descripcion' => $this->descripcion ?: null]));
 
                 return $user;
             });
@@ -112,6 +125,18 @@ class Profesionales extends Component
         }
 
         $this->limpiarFormulario();
+    }
+
+    /**
+     * Guarda los servicios marcados. En el formulario solo aparecen los servicios activos,
+     * así que conservamos las asignaciones a servicios inactivos (por si se reactivan).
+     */
+    private function guardarServicios(Profesional $profesional): void
+    {
+        $inactivosAsignados = $profesional->servicios()->where('activo', false)->pluck('servicios.id');
+        $activosElegidos = Servicio::activos()->whereIn('id', $this->serviciosElegidos)->pluck('id');
+
+        $profesional->servicios()->sync($activosElegidos->merge($inactivosAsignados)->all());
     }
 
     /**
@@ -163,15 +188,16 @@ class Profesionales extends Component
 
     private function limpiarFormulario(): void
     {
-        $this->reset('mostrarFormulario', 'editandoId', 'nombre', 'email', 'descripcion');
+        $this->reset('mostrarFormulario', 'editandoId', 'nombre', 'email', 'descripcion', 'serviciosElegidos');
         $this->resetValidation();
     }
 
     public function render()
     {
         return view('livewire.admin.profesionales', [
-            'profesionales' => Profesional::with('user')->get()->sortBy(fn ($p) => Str::lower($p->user->name))->values(),
+            'profesionales' => Profesional::with(['user', 'servicios' => fn ($q) => $q->activos()->ordenados()])->get()->sortBy(fn ($p) => Str::lower($p->user->name))->values(),
             'adminAtiende' => Auth::user()->profesional()->exists(),
+            'serviciosActivos' => $this->mostrarFormulario ? Servicio::activos()->ordenados()->get() : collect(),
         ]);
     }
 }

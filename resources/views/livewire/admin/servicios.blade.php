@@ -90,6 +90,15 @@
                         @if ($servicio->descripcion)
                             <p class="text-sm text-gray-500 truncate">{{ $servicio->descripcion }}</p>
                         @endif
+                        @if ($servicio->activo)
+                            @if ($servicio->profesionales_activos_count === 0)
+                                <p class="mt-1 text-sm text-amber-700">Nadie lo hace todavía: no se va a poder reservar.</p>
+                            @else
+                                <p class="mt-1 text-xs text-gray-500">
+                                    {{ $servicio->profesionales_activos_count === 1 ? 'Lo hace 1 profesional' : 'Lo hacen '.$servicio->profesionales_activos_count.' profesionales' }}
+                                </p>
+                            @endif
+                        @endif
                     </div>
 
                     <div class="flex flex-col sm:flex-row items-end sm:items-center gap-2 text-sm">

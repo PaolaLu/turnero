@@ -50,6 +50,28 @@
                 <x-input-error :messages="$errors->get('descripcion')" class="mt-2" />
             </div>
 
+            {{-- Servicios que hace (solo los activos) --}}
+            <fieldset>
+                <legend class="block font-medium text-sm text-gray-700">Servicios que hace</legend>
+                @if ($serviciosActivos->isEmpty())
+                    <p class="mt-1 text-sm text-gray-500">
+                        Todavía no hay servicios activos. Cargalos en <a href="{{ route('admin.servicios') }}" class="text-indigo-600 hover:text-indigo-800">Servicios</a>.
+                    </p>
+                @else
+                    <div class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        @foreach ($serviciosActivos as $servicio)
+                            <label wire:key="elegir-servicio-{{ $servicio->id }}" class="flex items-center gap-2 rounded-md border border-gray-200 px-3 py-2 cursor-pointer has-[:checked]:border-indigo-300 has-[:checked]:bg-indigo-50">
+                                <input type="checkbox" value="{{ $servicio->id }}" wire:model="serviciosElegidos"
+                                       class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                                <span class="text-sm text-gray-800">{{ $servicio->nombre }}</span>
+                                <span class="ms-auto text-xs text-gray-500">{{ $servicio->duracionTexto() }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                @endif
+                <x-input-error :messages="\Illuminate\Support\Arr::flatten($errors->get('serviciosElegidos.*'))" class="mt-2" />
+            </fieldset>
+
             <div class="flex items-center gap-4">
                 <x-primary-button wire:loading.attr="disabled">{{ __('Save') }}</x-primary-button>
                 <x-secondary-button type="button" wire:click="cancelar">Cancelar</x-secondary-button>
@@ -80,6 +102,9 @@
                             <p class="text-sm {{ $profesional->activo ? 'text-gray-600' : 'text-gray-400' }}">{{ $profesional->descripcion }}</p>
                         @endif
                         <p class="text-sm text-gray-500 truncate">{{ $profesional->user->email }}</p>
+                        <p class="mt-1 text-sm {{ $profesional->servicios->isEmpty() ? 'text-amber-700' : 'text-gray-600' }}">
+                            {{ $profesional->servicios->isEmpty() ? 'Sin servicios asignados' : 'Hace: '.$profesional->servicios->pluck('nombre')->join(', ') }}
+                        </p>
                     </div>
 
                     <div class="flex flex-col items-end gap-2 text-sm">
