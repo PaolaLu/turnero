@@ -11,8 +11,10 @@ export default {
 
     theme: {
         extend: {
+            // Tipografía del sistema operativo: no depende de un CDN externo
+            // (más rápido en celulares y funciona sin conexión).
             fontFamily: {
-                sans: ['Figtree', ...defaultTheme.fontFamily.sans],
+                sans: defaultTheme.fontFamily.sans,
             },
         },
     },

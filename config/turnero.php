@@ -14,4 +14,11 @@ return [
         'password' => env('ADMIN_PASSWORD'),
     ],
 
+    // Aplicación instalable (PWA). El nombre sale de APP_NAME; en el paso 5
+    // se reemplaza por el nombre del negocio cargado por el admin.
+    'pwa' => [
+        'theme_color' => '#4f46e5',      // indigo-600 (barra del navegador en el celular)
+        'background_color' => '#f3f4f6', // gray-100 (pantalla de carga al abrir la app)
+    ],
+
 ];
