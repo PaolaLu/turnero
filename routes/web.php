@@ -20,6 +20,12 @@ Route::get('/dashboard', function () {
 // Enlace del email de invitación a un profesional (URL firmada, vence a los 7 días)
 Route::get('/invitacion/{user}', InvitacionController::class)->name('invitacion.aceptar');
 
+// Reserva de turnos: solo clientes con email verificado (Sprint 3, HU3).
+// Un visitante va al login y, al ingresar o registrarse, vuelve acá.
+Route::middleware(['auth', 'verified', 'role:cliente'])->group(function () {
+    Route::view('/reservar', 'cliente.reservar')->name('reservar');
+});
+
 // Panel del administrador del negocio
 Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::view('/negocio', 'admin.negocio')->name('negocio');

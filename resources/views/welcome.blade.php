@@ -48,16 +48,19 @@
                     </p>
 
                     <div class="mt-8 flex flex-col sm:flex-row gap-3 justify-center max-w-sm sm:max-w-none mx-auto">
+                        {{-- "Reservar turno" para visitantes y clientes (al visitante lo lleva a ingresar o crear cuenta) --}}
+                        @if (! auth()->check() || auth()->user()->isCliente())
+                            <a href="{{ route('reservar') }}"
+                               class="inline-flex justify-center items-center px-6 py-3 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+                                Reservar turno
+                            </a>
+                        @endif
                         @auth
                             <a href="{{ route('dashboard') }}"
-                               class="inline-flex justify-center items-center px-6 py-3 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+                               class="inline-flex justify-center items-center px-6 py-3 rounded-lg bg-white text-gray-800 font-semibold border border-gray-300 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
                                 Ir a mi cuenta
                             </a>
                         @else
-                            <a href="{{ route('register') }}"
-                               class="inline-flex justify-center items-center px-6 py-3 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
-                                {{ __('Register') }}
-                            </a>
                             <a href="{{ route('login') }}"
                                class="inline-flex justify-center items-center px-6 py-3 rounded-lg bg-white text-gray-800 font-semibold border border-gray-300 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
                                 Ya tengo cuenta

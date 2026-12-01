@@ -88,11 +88,17 @@ class Servicio extends Model
      */
     public function precioTexto(): ?string
     {
-        if ($this->precio === null) {
+        return self::formatearPrecio($this->precio);
+    }
+
+    /** Formatea un precio como "$ 8.000" (también lo usa Turno). Null si no hay precio. */
+    public static function formatearPrecio(string|float|int|null $precio): ?string
+    {
+        if ($precio === null) {
             return null;
         }
 
-        $valor = (float) $this->precio;
+        $valor = (float) $precio;
         $decimales = fmod($valor, 1.0) == 0.0 ? 0 : 2;
 
         return '$ '.number_format($valor, $decimales, ',', '.');

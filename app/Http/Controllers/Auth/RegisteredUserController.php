@@ -50,6 +50,7 @@ class RegisteredUserController extends Controller
 
         Auth::login($user);
 
-        return redirect(route('dashboard', absolute: false));
+        // Si venía de "Reservar turno", vuelve ahí (después de verificar el email).
+        return redirect()->intended(route('dashboard', absolute: false));
     }
 }

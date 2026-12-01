@@ -43,5 +43,11 @@
                 {{ __('Log in') }}
             </x-primary-button>
         </div>
+
+        {{-- Para quien llega desde "Reservar turno" y todavía no tiene cuenta --}}
+        <p class="mt-6 text-center text-sm text-gray-600">
+            ¿No tenés cuenta?
+            <a href="{{ route('register') }}" class="font-medium text-indigo-600 hover:text-indigo-800">Creá una</a>
+        </p>
     </form>
 </x-guest-layout>

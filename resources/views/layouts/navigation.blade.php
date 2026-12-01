@@ -16,6 +16,11 @@
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                         {{ __('Dashboard') }}
                     </x-nav-link>
+                    @if (Auth::user()->isCliente())
+                        <x-nav-link :href="route('reservar')" :active="request()->routeIs('reservar')">
+                            Reservar turno
+                        </x-nav-link>
+                    @endif
                     @if (Auth::user()->isAdmin())
                         <x-nav-link :href="route('admin.negocio')" :active="request()->routeIs('admin.negocio')">
                             Mi negocio
@@ -82,6 +87,11 @@
             <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                 {{ __('Dashboard') }}
             </x-responsive-nav-link>
+            @if (Auth::user()->isCliente())
+                <x-responsive-nav-link :href="route('reservar')" :active="request()->routeIs('reservar')">
+                    Reservar turno
+                </x-responsive-nav-link>
+            @endif
             @if (Auth::user()->isAdmin())
                 <x-responsive-nav-link :href="route('admin.negocio')" :active="request()->routeIs('admin.negocio')">
                     Mi negocio

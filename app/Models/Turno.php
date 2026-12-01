@@ -88,6 +88,18 @@ class Turno extends Model
         return $query->where('inicio', '<', $hasta)->where('fin', '>', $desde);
     }
 
+    /** Precio guardado al reservar, como "$ 8.000". Null si el servicio no tenía precio. */
+    public function precioTexto(): ?string
+    {
+        return Servicio::formatearPrecio($this->precio);
+    }
+
+    /** Día y hora legibles: "Lunes 7/12 a las 10:00". */
+    public function cuandoTexto(): string
+    {
+        return HorarioAtencion::DIAS[$this->inicio->dayOfWeekIso].' '.$this->inicio->format('j/n').' a las '.$this->inicio->format('H:i');
+    }
+
     public function estaPendiente(): bool
     {
         return $this->estado === self::PENDIENTE;

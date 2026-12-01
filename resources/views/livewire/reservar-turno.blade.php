@@ -1,0 +1,167 @@
+{{-- Reservar turno (Sprint 3, HU3). Mobile-first: una columna, botones grandes para el dedo. --}}
+@php
+    $boton = 'w-full text-left rounded-lg border px-4 py-3 bg-white hover:border-indigo-500 hover:bg-indigo-50 focus:outline-none focus:ring-2 focus:ring-indigo-500';
+    $chip = 'rounded-lg border px-3 py-3 text-center bg-white hover:border-indigo-500 hover:bg-indigo-50 focus:outline-none focus:ring-2 focus:ring-indigo-500';
+    // Paso actual (1 a 5) para el encabezado
+    $paso = match (true) {
+        ! $servicio => 1,
+        ! $this->profesional => 2,
+        ! $this->fecha => 3,
+        ! $this->hora => 4,
+        default => 5,
+    };
+    $titulos = [1 => 'Elegí el servicio', 2 => 'Elegí con quién', 3 => 'Elegí el día', 4 => 'Elegí la hora', 5 => 'Revisá y confirmá'];
+@endphp
+
+<div class="space-y-4">
+    @if ($turno)
+        {{-- Turno reservado --}}
+        <section class="bg-white shadow sm:rounded-lg p-4 sm:p-6 space-y-4">
+            @if ($turno->estaPendiente())
+                <h3 class="text-lg font-semibold text-amber-700">Pedido de turno enviado</h3>
+                <p class="text-sm text-gray-600">El negocio lo tiene que confirmar. Lo vas a ver en "Mis turnos".</p>
+            @else
+                <h3 class="text-lg font-semibold text-green-700">¡Turno reservado!</h3>
+            @endif
+
+            <dl class="divide-y divide-gray-100 text-sm">
+                <div class="py-2 flex justify-between gap-4"><dt class="text-gray-500">Servicio</dt><dd class="font-medium text-right">{{ $turno->servicio->nombre }}</dd></div>
+                <div class="py-2 flex justify-between gap-4"><dt class="text-gray-500">Con</dt><dd class="font-medium text-right">{{ $turno->profesional->nombre() }}</dd></div>
+                <div class="py-2 flex justify-between gap-4"><dt class="text-gray-500">Cuándo</dt><dd class="font-medium text-right">{{ $turno->cuandoTexto() }}</dd></div>
+                @if ($turno->precioTexto())
+                    <div class="py-2 flex justify-between gap-4"><dt class="text-gray-500">Precio</dt><dd class="font-medium text-right">{{ $turno->precioTexto() }}</dd></div>
+                @endif
+            </dl>
+
+            @if ($negocio->direccion)
+                <p class="text-sm text-gray-600">Te esperamos en {{ $negocio->direccion }}.</p>
+            @endif
+
+            <div class="flex flex-col sm:flex-row gap-3">
+                <a href="{{ route('inicio') }}" class="inline-flex justify-center px-4 py-3 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-700">Volver al inicio</a>
+                <button type="button" wire:click="otraReserva" class="inline-flex justify-center px-4 py-3 rounded-lg border border-gray-300 bg-white font-semibold text-gray-800 hover:bg-gray-50">Reservar otro turno</button>
+            </div>
+        </section>
+    @elseif ($topeAlcanzado)
+        <section class="bg-white shadow sm:rounded-lg p-4 sm:p-6">
+            <p class="text-gray-800">Ya tenés {{ $negocio->turnos_futuros_maximo }} {{ $negocio->turnos_futuros_maximo === 1 ? 'turno reservado' : 'turnos reservados' }}, que es el máximo.</p>
+            <p class="mt-1 text-sm text-gray-600">Vas a poder reservar otro cuando pase alguno o si cancelás uno.</p>
+        </section>
+    @elseif ($servicios->isEmpty())
+        <section class="bg-white shadow sm:rounded-lg p-4 sm:p-6">
+            <p class="text-gray-800">Todavía no hay servicios para reservar online.</p>
+            @if ($negocio->telefono)
+                <p class="mt-1 text-sm text-gray-600">Podés pedir tu turno al {{ $negocio->telefono }}.</p>
+            @endif
+        </section>
+    @else
+        <section class="bg-white shadow sm:rounded-lg p-4 sm:p-6 space-y-4">
+            <div class="flex items-center justify-between gap-4">
+                <div>
+                    <p class="text-xs font-medium uppercase tracking-wide text-indigo-600">Paso {{ $paso }} de 5</p>
+                    <h3 class="text-lg font-semibold text-gray-900">{{ $titulos[$paso] }}</h3>
+                </div>
+                @if ($paso > 1)
+                    <button type="button" wire:click="volver" class="text-sm font-medium text-indigo-600 hover:text-indigo-800">&larr; Volver</button>
+                @endif
+            </div>
+
+            {{-- Lo que ya eligió --}}
+            @if ($paso > 1)
+                <dl class="rounded-lg bg-gray-50 p-3 text-sm space-y-1">
+                    <div class="flex justify-between gap-4"><dt class="text-gray-500">Servicio</dt><dd class="font-medium text-right">{{ $servicio->nombre }} · {{ $servicio->duracionTexto() }}</dd></div>
+                    @if ($nombreProfesional)
+                        <div class="flex justify-between gap-4"><dt class="text-gray-500">Con</dt><dd class="font-medium text-right">{{ $nombreProfesional }}</dd></div>
+                    @endif
+                    @if ($this->fecha)
+                        <div class="flex justify-between gap-4"><dt class="text-gray-500">Día</dt><dd class="font-medium text-right">{{ \App\Livewire\ReservarTurno::diaTexto(\Carbon\CarbonImmutable::parse($this->fecha)) }}</dd></div>
+                    @endif
+                    @if ($this->hora)
+                        <div class="flex justify-between gap-4"><dt class="text-gray-500">Hora</dt><dd class="font-medium text-right">{{ $this->hora }}</dd></div>
+                    @endif
+                </dl>
+            @endif
+
+            @if ($aviso)
+                <p class="rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-800" role="alert">{{ $aviso }}</p>
+            @endif
+
+            @switch($paso)
+                @case(1)
+                    <ul class="space-y-2">
+                        @foreach ($servicios as $s)
+                            <li>
+                                <button type="button" wire:click="elegirServicio({{ $s->id }})" class="{{ $boton }}">
+                                    <span class="flex justify-between gap-4">
+                                        <span class="font-medium text-gray-900">{{ $s->nombre }}</span>
+                                        @if ($s->precioTexto())
+                                            <span class="font-semibold text-gray-900">{{ $s->precioTexto() }}</span>
+                                        @endif
+                                    </span>
+                                    <span class="block text-sm text-gray-500">{{ $s->duracionTexto() }}@if ($s->descripcion) · {{ $s->descripcion }}@endif</span>
+                                </button>
+                            </li>
+                        @endforeach
+                    </ul>
+                    @break
+
+                @case(2)
+                    <ul class="space-y-2">
+                        @foreach ($opcionesProfesional as $valor => $nombre)
+                            <li>
+                                <button type="button" wire:click="elegirProfesional('{{ $valor }}')" class="{{ $boton }}">
+                                    <span class="font-medium text-gray-900">{{ $nombre }}</span>
+                                </button>
+                            </li>
+                        @endforeach
+                    </ul>
+                    @break
+
+                @case(3)
+                    @if ($dias->isEmpty())
+                        <p class="text-sm text-gray-600">No hay días con horarios libres en los próximos {{ $negocio->dias_maximos }} días. Probá con otro profesional o servicio.</p>
+                    @else
+                        <div class="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                            @foreach ($dias as $dia)
+                                <button type="button" wire:click="elegirDia('{{ $dia->toDateString() }}')" wire:key="dia-{{ $dia->toDateString() }}" class="{{ $chip }}">
+                                    <span class="block text-xs text-gray-500">{{ \App\Models\HorarioAtencion::DIAS[$dia->dayOfWeekIso] }}</span>
+                                    <span class="block font-semibold text-gray-900">{{ $dia->format('j/n') }}</span>
+                                </button>
+                            @endforeach
+                        </div>
+                    @endif
+                    @break
+
+                @case(4)
+                    @if ($horarios->isEmpty())
+                        <p class="text-sm text-gray-600">Ya no quedan horarios libres ese día. Volvé y elegí otro.</p>
+                    @else
+                        <div class="grid grid-cols-4 sm:grid-cols-6 gap-2">
+                            @foreach ($horarios as $h)
+                                <button type="button" wire:click="elegirHora('{{ $h }}')" wire:key="hora-{{ $h }}" class="{{ $chip }} font-semibold text-gray-900">{{ $h }}</button>
+                            @endforeach
+                        </div>
+                    @endif
+                    @break
+
+                @case(5)
+                    <div class="space-y-3">
+                        @if ($servicio->precioTexto())
+                            <p class="text-sm text-gray-600">Precio: <span class="font-semibold text-gray-900">{{ $servicio->precioTexto() }}</span> (se abona en el local).</p>
+                        @endif
+                        @if ($negocio->confirmacionManual())
+                            <p class="text-sm text-gray-600">El negocio va a confirmar tu turno.</p>
+                        @endif
+                        @if ($negocio->cliente_puede_cancelar)
+                            <p class="text-sm text-gray-600">Podés cancelarlo hasta {{ $negocio->horas_para_cancelar }} {{ $negocio->horas_para_cancelar === 1 ? 'hora' : 'horas' }} antes.</p>
+                        @endif
+                        <button type="button" wire:click="confirmar" wire:loading.attr="disabled"
+                                class="w-full inline-flex justify-center px-4 py-3 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-700 disabled:opacity-50">
+                            Confirmar turno
+                        </button>
+                    </div>
+                    @break
+            @endswitch
+        </section>
+    @endif
+</div>
