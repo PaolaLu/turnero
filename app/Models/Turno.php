@@ -111,6 +111,12 @@ class Turno extends Model
             && $this->inicio->gt(now()->addHours($negocio->horas_para_cancelar));
     }
 
+    /** El admin aprueba un turno pendiente (confirmación manual). */
+    public function aprobar(): void
+    {
+        $this->update(['estado' => self::CONFIRMADO]);
+    }
+
     /** Cancela el turno y libera el horario. $por: cliente o negocio. */
     public function cancelar(string $por): void
     {
