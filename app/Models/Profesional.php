@@ -50,6 +50,16 @@ class Profesional extends Model
         return $this->belongsToMany(Servicio::class, 'profesional_servicio');
     }
 
+    /**
+     * Turnos que atiende este profesional (de todos los estados).
+     *
+     * @return HasMany<Turno, $this>
+     */
+    public function turnos(): HasMany
+    {
+        return $this->hasMany(Turno::class);
+    }
+
     /** Solo los profesionales activos. */
     public function scopeActivos(Builder $query): Builder
     {
