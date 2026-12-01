@@ -30,3 +30,6 @@ Una decisión aceptada no se borra: si cambia, se escribe una nueva que la reemp
 | [0007](decisiones/0007-inicio-publico-como-vidriera.md) | El inicio es la vidriera pública del negocio | Aceptada |
 | [0008](decisiones/0008-tests-y-calidad.md) | Tests con Pest en SQLite en memoria, y Pint | Aceptada |
 | [0009](decisiones/0009-public-build-y-deploy.md) | Assets compilados y forma de deploy | Propuesta |
+| [0010](decisiones/0010-servicios.md) | Servicios con duración, precio informativo y baja lógica | Aceptada |
+| [0011](decisiones/0011-profesionales.md) | Profesionales como perfil de un usuario, y el admin que atiende | Aceptada |
+| [0012](decisiones/0012-horario-del-profesional.md) | Horario del profesional dentro del horario del negocio | Aceptada |
