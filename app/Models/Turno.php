@@ -1,0 +1,144 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\TurnoFactory;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * Un turno reservado por un cliente con un profesional para un servicio.
+ *
+ * Estados:
+ * - pendiente: espera que el admin lo apruebe (solo con confirmación manual). Ocupa el horario.
+ * - confirmado: turno dado. Ocupa el horario.
+ * - cancelado: lo canceló el cliente o el negocio. Libera el horario.
+ */
+class Turno extends Model
+{
+    /** @use HasFactory<TurnoFactory> */
+    use HasFactory;
+
+    protected $table = 'turnos';
+
+    public const PENDIENTE = 'pendiente';
+
+    public const CONFIRMADO = 'confirmado';
+
+    public const CANCELADO = 'cancelado';
+
+    /** Estados que ocupan el horario del profesional. */
+    public const OCUPAN_HORARIO = [self::PENDIENTE, self::CONFIRMADO];
+
+    public const CANCELADO_POR_CLIENTE = 'cliente';
+
+    public const CANCELADO_POR_NEGOCIO = 'negocio';
+
+    protected $fillable = [
+        'cliente_id', 'profesional_id', 'servicio_id', 'inicio', 'fin',
+        'duracion_minutos', 'precio', 'estado', 'cancelado_por', 'cancelado_at',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'inicio' => 'immutable_datetime',
+            'fin' => 'immutable_datetime',
+            'cancelado_at' => 'immutable_datetime',
+            'duracion_minutos' => 'integer',
+            'precio' => 'decimal:2',
+        ];
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function cliente(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cliente_id');
+    }
+
+    /** @return BelongsTo<Profesional, $this> */
+    public function profesional(): BelongsTo
+    {
+        return $this->belongsTo(Profesional::class);
+    }
+
+    /** @return BelongsTo<Servicio, $this> */
+    public function servicio(): BelongsTo
+    {
+        return $this->belongsTo(Servicio::class);
+    }
+
+    /** Turnos pendientes o confirmados (los que ocupan horario). */
+    public function scopeActivos(Builder $query): Builder
+    {
+        return $query->whereIn('estado', self::OCUPAN_HORARIO);
+    }
+
+    /** Turnos que todavía no empezaron. */
+    public function scopeFuturos(Builder $query): Builder
+    {
+        return $query->where('inicio', '>', now());
+    }
+
+    /** Turnos que se pisan con el rango [desde, hasta). */
+    public function scopeSeSuperponenCon(Builder $query, \DateTimeInterface $desde, \DateTimeInterface $hasta): Builder
+    {
+        return $query->where('inicio', '<', $hasta)->where('fin', '>', $desde);
+    }
+
+    /** Precio guardado al reservar, como "$ 8.000". Null si el servicio no tenía precio. */
+    public function precioTexto(): ?string
+    {
+        return Servicio::formatearPrecio($this->precio);
+    }
+
+    /** Día y hora legibles: "Lunes 7/12 a las 10:00". */
+    public function cuandoTexto(): string
+    {
+        return HorarioAtencion::DIAS[$this->inicio->dayOfWeekIso].' '.$this->inicio->format('j/n').' a las '.$this->inicio->format('H:i');
+    }
+
+    /**
+     * ¿El cliente puede cancelar este turno él mismo? (regla "Cancelación por el cliente")
+     * Tiene que estar activo, la regla lo tiene que permitir y faltar más que el plazo.
+     */
+    public function clientePuedeCancelar(Negocio $negocio): bool
+    {
+        return in_array($this->estado, self::OCUPAN_HORARIO, true)
+            && $negocio->cliente_puede_cancelar
+            && $this->inicio->gt(now()->addHours($negocio->horas_para_cancelar));
+    }
+
+    /** El admin aprueba un turno pendiente (confirmación manual). */
+    public function aprobar(): void
+    {
+        $this->update(['estado' => self::CONFIRMADO]);
+    }
+
+    /** Cancela el turno y libera el horario. $por: cliente o negocio. */
+    public function cancelar(string $por): void
+    {
+        $this->update([
+            'estado' => self::CANCELADO,
+            'cancelado_por' => $por,
+            'cancelado_at' => now(),
+        ]);
+    }
+
+    public function estaPendiente(): bool
+    {
+        return $this->estado === self::PENDIENTE;
+    }
+
+    public function estaConfirmado(): bool
+    {
+        return $this->estado === self::CONFIRMADO;
+    }
+
+    public function estaCancelado(): bool
+    {
+        return $this->estado === self::CANCELADO;
+    }
+}

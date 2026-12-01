@@ -33,3 +33,6 @@ Una decisión aceptada no se borra: si cambia, se escribe una nueva que la reemp
 | [0010](decisiones/0010-servicios.md) | Servicios con duración, precio informativo y baja lógica | Aceptada |
 | [0011](decisiones/0011-profesionales.md) | Profesionales como perfil de un usuario, y el admin que atiende | Aceptada |
 | [0012](decisiones/0012-horario-del-profesional.md) | Horario del profesional dentro del horario del negocio | Aceptada |
+| [0013](decisiones/0013-reglas-de-reserva.md) | Reglas de reserva configurables con opciones cerradas | Aceptada |
+| [0014](decisiones/0014-turnos-y-disponibilidad.md) | Turnos y cálculo de horarios libres | Aceptada |
+| [0015](decisiones/0015-reserva-y-cancelacion.md) | Reserva sin dobles turnos, cancelación y agenda | Aceptada |
