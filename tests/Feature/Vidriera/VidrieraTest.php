@@ -6,10 +6,19 @@ use App\Models\User;
 
 // Sprint 2, HU5: servicios y profesionales en la vidriera pública.
 
+/** Crea un servicio que hace un profesional activo (así se muestra en la vidriera). */
+function servicioOfrecido(array $datos = [], bool $activo = true): Servicio
+{
+    $servicio = $activo ? Servicio::factory()->create($datos) : Servicio::factory()->inactivo()->create($datos);
+    Profesional::factory()->create()->servicios()->attach($servicio);
+
+    return $servicio;
+}
+
 test('muestra los servicios activos en su orden, con duración y precio', function () {
-    Servicio::factory()->create(['nombre' => 'Color completo', 'duracion_minutos' => 90, 'precio' => 25000, 'orden' => 2]);
-    Servicio::factory()->create(['nombre' => 'Corte de pelo', 'duracion_minutos' => 45, 'precio' => 8000, 'orden' => 1, 'descripcion' => 'Incluye lavado']);
-    Servicio::factory()->create(['nombre' => 'Consulta', 'duracion_minutos' => 30, 'precio' => null, 'orden' => 3]);
+    servicioOfrecido(['nombre' => 'Color completo', 'duracion_minutos' => 90, 'precio' => 25000, 'orden' => 2]);
+    servicioOfrecido(['nombre' => 'Corte de pelo', 'duracion_minutos' => 45, 'precio' => 8000, 'orden' => 1, 'descripcion' => 'Incluye lavado']);
+    servicioOfrecido(['nombre' => 'Consulta', 'duracion_minutos' => 30, 'precio' => null, 'orden' => 3]);
 
     $this->get('/')
         ->assertOk()
@@ -17,13 +26,22 @@ test('muestra los servicios activos en su orden, con duración y precio', functi
 });
 
 test('no muestra servicios inactivos', function () {
-    Servicio::factory()->create(['nombre' => 'Corte']);
-    Servicio::factory()->inactivo()->create(['nombre' => 'Barba vieja']);
+    servicioOfrecido(['nombre' => 'Corte']);
+    servicioOfrecido(['nombre' => 'Barba vieja'], activo: false);
 
     $this->get('/')->assertSee('Corte')->assertDontSee('Barba vieja');
 });
 
-test('sin servicios activos no aparece la sección', function () {
+test('no muestra servicios que no hace ningún profesional activo', function () {
+    servicioOfrecido(['nombre' => 'Corte']);
+    Servicio::factory()->create(['nombre' => 'Barba sin nadie']);
+    $soloInactivo = Servicio::factory()->create(['nombre' => 'Masaje de ex empleado']);
+    Profesional::factory()->inactivo()->create()->servicios()->attach($soloInactivo);
+
+    $this->get('/')->assertSee('Corte')->assertDontSee('Barba sin nadie')->assertDontSee('Masaje de ex empleado');
+});
+
+test('sin servicios ofrecidos no aparece la sección', function () {
     Servicio::factory()->inactivo()->create();
 
     $this->get('/')->assertDontSee('>Servicios<', false);

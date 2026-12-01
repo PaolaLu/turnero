@@ -53,6 +53,15 @@ class Servicio extends Model
         return $query->where('activo', true);
     }
 
+    /**
+     * Servicios que se pueden ofrecer al público: activos y con al menos un profesional activo que los haga.
+     * (Un servicio que no hace nadie no se muestra en la vidriera ni se va a poder reservar.)
+     */
+    public function scopeOfrecidos(Builder $query): Builder
+    {
+        return $query->activos()->whereHas('profesionales', fn ($q) => $q->where('activo', true));
+    }
+
     /** En el orden elegido por el admin. */
     public function scopeOrdenados(Builder $query): Builder
     {

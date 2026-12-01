@@ -86,7 +86,7 @@ test('el profesional sin servicios se marca en la lista', function () {
 describe('lista de servicios', function () {
     test('avisa si un servicio activo no lo hace nadie', function () {
         Livewire::actingAs($this->admin)->test(Servicios::class)
-            ->assertSee('Nadie lo hace todavía: no se va a poder reservar.');
+            ->assertSee('Nadie lo hace todavía: no aparece en el inicio ni se va a poder reservar.');
     });
 
     test('cuenta solo profesionales activos', function () {

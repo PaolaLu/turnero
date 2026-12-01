@@ -1,8 +1,9 @@
 @php
     $negocio = \App\Models\Negocio::actual();
     $semana = \App\Models\HorarioAtencion::semana();
-    // Vidriera: solo lo activo. De los profesionales se muestra nombre y descripción, nunca el email.
-    $servicios = \App\Models\Servicio::activos()->ordenados()->get();
+    // Vidriera: solo lo activo, y solo servicios que hace algún profesional activo.
+    // De los profesionales se muestra nombre y descripción, nunca el email.
+    $servicios = \App\Models\Servicio::ofrecidos()->ordenados()->get();
     $profesionales = \App\Models\Profesional::activos()->with('user:id,name')->get()->sortBy(fn ($p) => mb_strtolower($p->user->name))->values();
 @endphp
 {{--
@@ -64,7 +65,7 @@
                         @endauth
                     </div>
 
-                    {{-- Servicios activos, en el orden que eligió el admin (se cargan en "Servicios") --}}
+                    {{-- Servicios ofrecidos (activos y con profesional), en el orden que eligió el admin --}}
                     @if ($servicios->isNotEmpty())
                         <section class="mt-12 max-w-2xl mx-auto text-left">
                             <h2 class="text-xl font-semibold mb-3">Servicios</h2>

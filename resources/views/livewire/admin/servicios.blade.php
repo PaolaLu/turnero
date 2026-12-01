@@ -92,7 +92,7 @@
                         @endif
                         @if ($servicio->activo)
                             @if ($servicio->profesionales_activos_count === 0)
-                                <p class="mt-1 text-sm text-amber-700">Nadie lo hace todavía: no se va a poder reservar.</p>
+                                <p class="mt-1 text-sm text-amber-700">Nadie lo hace todavía: no aparece en el inicio ni se va a poder reservar.</p>
                             @else
                                 <p class="mt-1 text-xs text-gray-500">
                                     {{ $servicio->profesionales_activos_count === 1 ? 'Lo hace 1 profesional' : 'Lo hacen '.$servicio->profesionales_activos_count.' profesionales' }}
