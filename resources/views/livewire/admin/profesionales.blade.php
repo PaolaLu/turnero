@@ -102,6 +102,7 @@
                             <p class="text-sm {{ $profesional->activo ? 'text-gray-600' : 'text-gray-400' }}">{{ $profesional->descripcion }}</p>
                         @endif
                         <p class="text-sm text-gray-500 truncate">{{ $profesional->user->email }}</p>
+                        <p class="mt-1 text-xs text-gray-500">Horario: {{ $profesional->horario_propio ? 'propio' : 'igual que el negocio' }}</p>
                         <p class="mt-1 text-sm {{ $profesional->servicios->isEmpty() ? 'text-amber-700' : 'text-gray-600' }}">
                             {{ $profesional->servicios->isEmpty() ? 'Sin servicios asignados' : 'Hace: '.$profesional->servicios->pluck('nombre')->join(', ') }}
                         </p>
@@ -110,6 +111,8 @@
                     <div class="flex flex-col items-end gap-2 text-sm">
                         <button type="button" wire:click="editar({{ $profesional->id }})"
                                 class="font-medium text-indigo-600 hover:text-indigo-800">Editar</button>
+                        <a href="{{ route('admin.profesionales.horario', $profesional) }}"
+                           class="font-medium text-indigo-600 hover:text-indigo-800">Horario</a>
                         <button type="button" wire:click="alternarActivo({{ $profesional->id }})"
                                 class="font-medium {{ $profesional->activo ? 'text-gray-500 hover:text-red-600' : 'text-green-700 hover:text-green-900' }}">
                             {{ $profesional->activo ? 'Desactivar' : 'Activar' }}

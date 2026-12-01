@@ -3,6 +3,7 @@
 use App\Http\Controllers\InvitacionController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PwaManifestController;
+use App\Models\Profesional;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -24,6 +25,8 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::view('/negocio', 'admin.negocio')->name('negocio');
     Route::view('/servicios', 'admin.servicios')->name('servicios');
     Route::view('/profesionales', 'admin.profesionales')->name('profesionales');
+    Route::get('/profesionales/{profesional}/horario', fn (Profesional $profesional) => view('admin.horario-profesional', compact('profesional')))
+        ->name('profesionales.horario');
 });
 
 Route::middleware('auth')->group(function () {

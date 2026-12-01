@@ -2,11 +2,11 @@
 
 namespace App\Livewire\Admin;
 
+use App\Livewire\Concerns\EditaFranjas;
 use App\Models\HorarioAtencion;
 use App\Models\Negocio;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -15,7 +15,7 @@ use Livewire\WithFileUploads;
  */
 class ConfiguracionNegocio extends Component
 {
-    use WithFileUploads;
+    use EditaFranjas, WithFileUploads;
 
     public string $nombre = '';
 
@@ -48,33 +48,7 @@ class ConfiguracionNegocio extends Component
         $this->fill($negocio->only(['nombre', 'descripcion', 'telefono', 'email', 'direccion']));
         $this->logoActual = $negocio->logoUrl();
 
-        foreach (array_keys(HorarioAtencion::DIAS) as $dia) {
-            $this->horarios[$dia] = [];
-        }
-
-        foreach (HorarioAtencion::orderBy('dia_semana')->orderBy('apertura')->get() as $franja) {
-            $this->horarios[$franja->dia_semana][] = [
-                'apertura' => substr($franja->apertura, 0, 5),
-                'cierre' => substr($franja->cierre, 0, 5),
-            ];
-        }
-    }
-
-    /**
-     * Agrega una franja vacía al día (si el día estaba cerrado, pasa a abierto).
-     */
-    public function agregarFranja(int $dia): void
-    {
-        if (isset($this->horarios[$dia])) {
-            $this->horarios[$dia][] = ['apertura' => null, 'cierre' => null];
-        }
-    }
-
-    public function quitarFranja(int $dia, int $indice): void
-    {
-        unset($this->horarios[$dia][$indice]);
-        $this->horarios[$dia] = array_values($this->horarios[$dia] ?? []);
-        $this->resetValidation();
+        $this->cargarFranjas(HorarioAtencion::orderBy('dia_semana')->orderBy('apertura')->get());
     }
 
     protected function rules(): array
@@ -87,20 +61,12 @@ class ConfiguracionNegocio extends Component
             'direccion' => ['nullable', 'string', 'max:200'],
             // Hasta 1 MB: alcanza para un logo y no llena el disco del hosting.
             'logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:1024'],
-            'horarios' => ['array'],
-            'horarios.*' => ['array'],
-            'horarios.*.*.apertura' => ['required', 'date_format:H:i'],
-            'horarios.*.*.cierre' => ['required', 'date_format:H:i', 'after:horarios.*.*.apertura'],
-        ];
+        ] + $this->reglasFranjas();
     }
 
     protected function messages(): array
     {
-        return [
-            'horarios.*.*.apertura.required' => 'Indicá la hora de apertura.',
-            'horarios.*.*.cierre.required' => 'Indicá la hora de cierre.',
-            'horarios.*.*.cierre.after' => 'El cierre tiene que ser después de la apertura.',
-        ];
+        return $this->mensajesFranjas();
     }
 
     protected function validationAttributes(): array
@@ -153,26 +119,6 @@ class ConfiguracionNegocio extends Component
 
         $this->reset('logo');
         $this->dispatch('negocio-guardado');
-    }
-
-    /**
-     * Dentro de un mismo día, las franjas no se pueden pisar (ej: 9-13 y 12-18).
-     * Se valida aparte porque las reglas de Laravel comparan campo contra campo,
-     * no una lista contra sí misma.
-     */
-    private function validarFranjasSinSuperponer(): void
-    {
-        foreach ($this->horarios as $dia => $franjas) {
-            $ordenadas = collect($franjas)->sortBy('apertura')->values();
-
-            for ($i = 1; $i < $ordenadas->count(); $i++) {
-                if ($ordenadas[$i]['apertura'] < $ordenadas[$i - 1]['cierre']) {
-                    throw ValidationException::withMessages([
-                        "horarios.{$dia}" => 'Las franjas de '.HorarioAtencion::DIAS[$dia].' se superponen.',
-                    ]);
-                }
-            }
-        }
     }
 
     public function quitarLogo(): void

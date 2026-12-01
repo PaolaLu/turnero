@@ -17,6 +17,7 @@ class ProfesionalFactory extends Factory
             'user_id' => User::factory()->profesional(),
             'descripcion' => null,
             'activo' => true,
+            'horario_propio' => false,
         ];
     }
 
