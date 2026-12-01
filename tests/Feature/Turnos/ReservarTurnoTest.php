@@ -100,7 +100,8 @@ test('reserva completa: servicio, profesional, día, hora y confirmar', function
         ->assertSee('$ 8.000')
         ->call('confirmar')
         ->assertSee('¡Turno reservado!')
-        ->assertSee('Martes 8/12 a las 10:00');
+        ->assertSee('Martes 8/12 a las 10:00')
+        ->assertSee('Ver mis turnos');
 
     $turno = Turno::sole();
     expect($turno->cliente_id)->toBe($this->cliente->id)

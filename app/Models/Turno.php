@@ -100,6 +100,27 @@ class Turno extends Model
         return HorarioAtencion::DIAS[$this->inicio->dayOfWeekIso].' '.$this->inicio->format('j/n').' a las '.$this->inicio->format('H:i');
     }
 
+    /**
+     * ¿El cliente puede cancelar este turno él mismo? (regla "Cancelación por el cliente")
+     * Tiene que estar activo, la regla lo tiene que permitir y faltar más que el plazo.
+     */
+    public function clientePuedeCancelar(Negocio $negocio): bool
+    {
+        return in_array($this->estado, self::OCUPAN_HORARIO, true)
+            && $negocio->cliente_puede_cancelar
+            && $this->inicio->gt(now()->addHours($negocio->horas_para_cancelar));
+    }
+
+    /** Cancela el turno y libera el horario. $por: cliente o negocio. */
+    public function cancelar(string $por): void
+    {
+        $this->update([
+            'estado' => self::CANCELADO,
+            'cancelado_por' => $por,
+            'cancelado_at' => now(),
+        ]);
+    }
+
     public function estaPendiente(): bool
     {
         return $this->estado === self::PENDIENTE;

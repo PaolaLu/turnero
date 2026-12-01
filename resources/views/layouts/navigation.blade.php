@@ -20,6 +20,9 @@
                         <x-nav-link :href="route('reservar')" :active="request()->routeIs('reservar')">
                             Reservar turno
                         </x-nav-link>
+                        <x-nav-link :href="route('mis-turnos')" :active="request()->routeIs('mis-turnos')">
+                            Mis turnos
+                        </x-nav-link>
                     @endif
                     @if (Auth::user()->isAdmin())
                         <x-nav-link :href="route('admin.negocio')" :active="request()->routeIs('admin.negocio')">
@@ -90,6 +93,9 @@
             @if (Auth::user()->isCliente())
                 <x-responsive-nav-link :href="route('reservar')" :active="request()->routeIs('reservar')">
                     Reservar turno
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('mis-turnos')" :active="request()->routeIs('mis-turnos')">
+                    Mis turnos
                 </x-responsive-nav-link>
             @endif
             @if (Auth::user()->isAdmin())

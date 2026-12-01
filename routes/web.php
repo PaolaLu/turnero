@@ -24,6 +24,7 @@ Route::get('/invitacion/{user}', InvitacionController::class)->name('invitacion.
 // Un visitante va al login y, al ingresar o registrarse, vuelve acá.
 Route::middleware(['auth', 'verified', 'role:cliente'])->group(function () {
     Route::view('/reservar', 'cliente.reservar')->name('reservar');
+    Route::view('/mis-turnos', 'cliente.mis-turnos')->name('mis-turnos');
 });
 
 // Panel del administrador del negocio

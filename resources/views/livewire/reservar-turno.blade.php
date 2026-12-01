@@ -38,7 +38,7 @@
             @endif
 
             <div class="flex flex-col sm:flex-row gap-3">
-                <a href="{{ route('inicio') }}" class="inline-flex justify-center px-4 py-3 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-700">Volver al inicio</a>
+                <a href="{{ route('mis-turnos') }}" class="inline-flex justify-center px-4 py-3 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-700">Ver mis turnos</a>
                 <button type="button" wire:click="otraReserva" class="inline-flex justify-center px-4 py-3 rounded-lg border border-gray-300 bg-white font-semibold text-gray-800 hover:bg-gray-50">Reservar otro turno</button>
             </div>
         </section>
@@ -46,6 +46,7 @@
         <section class="bg-white shadow sm:rounded-lg p-4 sm:p-6">
             <p class="text-gray-800">Ya tenés {{ $negocio->turnos_futuros_maximo }} {{ $negocio->turnos_futuros_maximo === 1 ? 'turno reservado' : 'turnos reservados' }}, que es el máximo.</p>
             <p class="mt-1 text-sm text-gray-600">Vas a poder reservar otro cuando pase alguno o si cancelás uno.</p>
+            <a href="{{ route('mis-turnos') }}" class="mt-3 inline-block text-sm font-medium text-indigo-600 hover:text-indigo-800">Ver mis turnos</a>
         </section>
     @elseif ($servicios->isEmpty())
         <section class="bg-white shadow sm:rounded-lg p-4 sm:p-6">
