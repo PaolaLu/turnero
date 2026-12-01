@@ -1,6 +1,9 @@
 @php
     $negocio = \App\Models\Negocio::actual();
     $semana = \App\Models\HorarioAtencion::semana();
+    // Vidriera: solo lo activo. De los profesionales se muestra nombre y descripción, nunca el email.
+    $servicios = \App\Models\Servicio::activos()->ordenados()->get();
+    $profesionales = \App\Models\Profesional::activos()->with('user:id,name')->get()->sortBy(fn ($p) => mb_strtolower($p->user->name))->values();
 @endphp
 {{--
     Página de inicio pública. Mobile-first: en el celular los botones ocupan todo el ancho.
@@ -61,8 +64,54 @@
                         @endauth
                     </div>
 
+                    {{-- Servicios activos, en el orden que eligió el admin (se cargan en "Servicios") --}}
+                    @if ($servicios->isNotEmpty())
+                        <section class="mt-12 max-w-2xl mx-auto text-left">
+                            <h2 class="text-xl font-semibold mb-3">Servicios</h2>
+                            <ul class="bg-white rounded-lg shadow-sm divide-y divide-gray-100">
+                                @foreach ($servicios as $servicio)
+                                    <li class="p-4 flex items-start justify-between gap-4">
+                                        <div class="min-w-0">
+                                            <p class="font-medium">{{ $servicio->nombre }}</p>
+                                            @if ($servicio->descripcion)
+                                                <p class="text-sm text-gray-600">{{ $servicio->descripcion }}</p>
+                                            @endif
+                                            <p class="text-sm text-gray-500">{{ $servicio->duracionTexto() }}</p>
+                                        </div>
+                                        @if ($servicio->precioTexto())
+                                            <p class="shrink-0 font-semibold text-gray-900">{{ $servicio->precioTexto() }}</p>
+                                        @endif
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </section>
+                    @endif
+
+                    {{-- Quiénes atienden (profesionales activos) --}}
+                    @if ($profesionales->isNotEmpty())
+                        <section class="mt-8 max-w-2xl mx-auto text-left">
+                            <h2 class="text-xl font-semibold mb-3">Quiénes atienden</h2>
+                            <ul class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                @foreach ($profesionales as $profesional)
+                                    <li class="bg-white rounded-lg shadow-sm p-4 flex items-center gap-3">
+                                        {{-- Inicial del nombre como avatar (todavía no hay fotos) --}}
+                                        <span class="h-10 w-10 shrink-0 rounded-full bg-indigo-100 text-indigo-700 font-semibold flex items-center justify-center" aria-hidden="true">
+                                            {{ mb_strtoupper(mb_substr($profesional->user->name, 0, 1)) }}
+                                        </span>
+                                        <div class="min-w-0">
+                                            <p class="font-medium">{{ $profesional->user->name }}</p>
+                                            @if ($profesional->descripcion)
+                                                <p class="text-sm text-gray-600">{{ $profesional->descripcion }}</p>
+                                            @endif
+                                        </div>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </section>
+                    @endif
+
                     {{-- Horarios y contacto del negocio (se cargan en "Mi negocio") --}}
-                    <div class="mt-12 grid grid-cols-1 sm:grid-cols-2 gap-4 text-left max-w-2xl mx-auto">
+                    <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4 text-left max-w-2xl mx-auto">
                         {{-- Se muestra solo si el negocio cargó al menos una franja --}}
                         @if ($semana->contains('abierto', true))
                             <section class="bg-white rounded-lg shadow-sm p-4">
