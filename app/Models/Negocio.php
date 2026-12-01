@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 
 /**
- * Datos del negocio dueño de esta instalación (nombre, contacto y logo).
+ * Datos del negocio dueño de esta instalación (nombre, contacto, logo y reglas de reserva).
  *
  * Hay una sola fila. Usar siempre Negocio::actual() para leerla.
  */
@@ -14,7 +14,92 @@ class Negocio extends Model
 {
     protected $table = 'negocio';
 
-    protected $fillable = ['nombre', 'descripcion', 'telefono', 'email', 'direccion'];
+    protected $fillable = [
+        'nombre', 'descripcion', 'telefono', 'email', 'direccion',
+        ...self::REGLAS,
+    ];
+
+    /** Columnas de las reglas de reserva (Sprint 3, HU1). */
+    public const REGLAS = [
+        'intervalo_minutos', 'anticipacion_minima_horas', 'dias_maximos', 'cliente_puede_cancelar',
+        'horas_para_cancelar', 'eleccion_profesional', 'confirmacion', 'turnos_futuros_maximo',
+    ];
+
+    /**
+     * Valores por defecto de las reglas (los mismos que en la migración).
+     * Así un negocio todavía no guardado ya tiene reglas válidas.
+     */
+    protected $attributes = [
+        'intervalo_minutos' => 15,
+        'anticipacion_minima_horas' => 2,
+        'dias_maximos' => 30,
+        'cliente_puede_cancelar' => true,
+        'horas_para_cancelar' => 24,
+        'eleccion_profesional' => self::ELEGIR_O_CUALQUIERA,
+        'confirmacion' => self::CONFIRMACION_AUTOMATICA,
+        'turnos_futuros_maximo' => 3,
+    ];
+
+    /*
+     * Opciones que el admin puede elegir para cada regla: valor => texto para mostrar.
+     * Solo se aceptan estos valores (se validan con Rule::in).
+     */
+    public const OPCIONES_INTERVALO = [5 => '5 minutos', 10 => '10 minutos', 15 => '15 minutos', 20 => '20 minutos', 30 => '30 minutos', 60 => '1 hora'];
+
+    public const OPCIONES_ANTICIPACION = [0 => 'Sin mínimo', 1 => '1 hora', 2 => '2 horas', 4 => '4 horas', 12 => '12 horas', 24 => '24 horas', 48 => '48 horas'];
+
+    public const OPCIONES_DIAS_MAXIMOS = [7 => '7 días', 14 => '14 días', 30 => '30 días', 60 => '60 días', 90 => '90 días', 180 => '180 días'];
+
+    public const OPCIONES_HORAS_CANCELAR = [1 => '1 hora', 2 => '2 horas', 4 => '4 horas', 12 => '12 horas', 24 => '24 horas', 48 => '48 horas', 72 => '72 horas'];
+
+    public const OPCIONES_TURNOS_FUTUROS = [0 => 'Sin límite', 1 => '1 turno', 2 => '2 turnos', 3 => '3 turnos', 5 => '5 turnos', 10 => '10 turnos'];
+
+    /** Elección de profesional al reservar. */
+    public const ELEGIR_O_CUALQUIERA = 'elegir_o_cualquiera';
+
+    public const SOLO_ELEGIR = 'solo_elegir';
+
+    public const SOLO_CUALQUIERA = 'solo_cualquiera';
+
+    public const OPCIONES_ELECCION_PROFESIONAL = [
+        self::ELEGIR_O_CUALQUIERA => 'El cliente elige un profesional o "Cualquiera"',
+        self::SOLO_ELEGIR => 'El cliente siempre elige un profesional',
+        self::SOLO_CUALQUIERA => 'Lo asigna el sistema (el cliente no elige)',
+    ];
+
+    /** Confirmación del turno. */
+    public const CONFIRMACION_AUTOMATICA = 'automatica';
+
+    public const CONFIRMACION_MANUAL = 'manual';
+
+    public const OPCIONES_CONFIRMACION = [
+        self::CONFIRMACION_AUTOMATICA => 'Automática: queda confirmado al reservar',
+        self::CONFIRMACION_MANUAL => 'Manual: el admin lo aprueba desde la Agenda',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'intervalo_minutos' => 'integer',
+            'anticipacion_minima_horas' => 'integer',
+            'dias_maximos' => 'integer',
+            'cliente_puede_cancelar' => 'boolean',
+            'horas_para_cancelar' => 'integer',
+            'turnos_futuros_maximo' => 'integer',
+        ];
+    }
+
+    /** ¿Los turnos nuevos necesitan la aprobación del admin? */
+    public function confirmacionManual(): bool
+    {
+        return $this->confirmacion === self::CONFIRMACION_MANUAL;
+    }
+
+    /** ¿Hay tope de turnos futuros por cliente? (0 = sin límite) */
+    public function tieneTopeDeTurnos(): bool
+    {
+        return $this->turnos_futuros_maximo > 0;
+    }
 
     /**
      * Devuelve el negocio configurado. Si todavía no se cargó, devuelve uno
