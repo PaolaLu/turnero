@@ -14,6 +14,7 @@ test('al registrarse se envía el email de verificación', function () {
         'name' => 'Ana Cliente',
         'email' => 'ana@example.com',
         'password' => 'password',
+        'telefono' => '11 2345 6789',
         'password_confirmation' => 'password',
     ]);
 
@@ -71,6 +72,7 @@ test('un email ya registrado muestra el error en español', function () {
         'name' => 'Otra',
         'email' => 'repetido@example.com',
         'password' => 'password',
+        'telefono' => '11 2345 6789',
         'password_confirmation' => 'password',
     ])->assertSessionHasErrors(['email' => 'El email ya está en uso.']);
 });

@@ -34,12 +34,14 @@ class RegisteredUserController extends Controller
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
+            'telefono' => User::reglasTelefono(),
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
 
         $user = new User([
             'name' => $request->name,
             'email' => $request->email,
+            'telefono' => $request->telefono,
             'password' => Hash::make($request->password),
         ]);
         // Quien se registra desde la web es siempre cliente.

@@ -8,6 +8,7 @@ use App\Models\Negocio;
 use App\Models\Profesional;
 use App\Models\Servicio;
 use App\Models\Turno;
+use App\Models\User;
 use App\Services\Disponibilidad;
 use App\Services\ReservaDeTurnos;
 use Carbon\CarbonImmutable;
@@ -43,6 +44,9 @@ class ReservarTurno extends Component
 
     /** Mensaje si la reserva se rechazó (ej: el horario se ocupó). */
     public ?string $aviso = null;
+
+    /** Teléfono que se pide antes de confirmar si el cliente no tiene uno cargado (Sprint 4, HU1). */
+    public string $telefono = '';
 
     public function elegirServicio(int $id): void
     {
@@ -108,9 +112,16 @@ class ReservarTurno extends Component
             return;
         }
 
+        // Un cliente registrado antes del Sprint 4 no tiene teléfono: se lo pide acá y se guarda en su cuenta.
+        $cliente = auth()->user();
+        if (! $cliente->telefono) {
+            $this->validate(['telefono' => User::reglasTelefono()]);
+            $cliente->update(['telefono' => trim($this->telefono)]);
+        }
+
         try {
             $turno = $reservas->reservar(
-                auth()->user(),
+                $cliente,
                 Servicio::findOrFail($this->servicioId),
                 $this->profesional === self::CUALQUIERA ? null : Profesional::find($this->profesional),
                 CarbonImmutable::parse($this->fecha.' '.$this->hora),

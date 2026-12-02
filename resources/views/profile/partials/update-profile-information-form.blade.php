@@ -47,6 +47,13 @@
             @endif
         </div>
 
+        <div>
+            <x-input-label for="telefono" value="Teléfono celular" />
+            <x-text-input id="telefono" name="telefono" type="tel" class="mt-1 block w-full" :value="old('telefono', $user->telefono)" :required="$user->isCliente()" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="11 2345 6789" />
+            <p class="mt-1 text-xs text-gray-500">Con código de área, sin 0 ni 15.</p>
+            <x-input-error class="mt-2" :messages="$errors->get('telefono')" />
+        </div>
+
         <div class="flex items-center gap-4">
             <x-primary-button>{{ __('Save') }}</x-primary-button>
 

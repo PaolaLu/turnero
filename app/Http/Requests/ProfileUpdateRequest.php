@@ -26,6 +26,8 @@ class ProfileUpdateRequest extends FormRequest
                 'max:255',
                 Rule::unique(User::class)->ignore($this->user()->id),
             ],
+            // El cliente no puede quedarse sin teléfono; para admin y profesional es opcional.
+            'telefono' => User::reglasTelefono($this->user()->isCliente()),
         ];
     }
 }
