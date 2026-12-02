@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Notifications\TurnoActualizado;
 use Database\Factories\TurnoFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -111,20 +112,38 @@ class Turno extends Model
             && $this->inicio->gt(now()->addHours($negocio->horas_para_cancelar));
     }
 
-    /** El admin aprueba un turno pendiente (confirmación manual). */
+    /** El admin aprueba un turno pendiente (confirmación manual). Avisa al cliente por email. */
     public function aprobar(): void
     {
         $this->update(['estado' => self::CONFIRMADO]);
+        $this->avisarAlCliente(TurnoActualizado::APROBADO);
     }
 
-    /** Cancela el turno y libera el horario. $por: cliente o negocio. */
+    /**
+     * Cancela el turno y libera el horario. $por: cliente o negocio.
+     * Avisa al cliente por email: si el negocio cancela un pendiente, es un "rechazo".
+     */
     public function cancelar(string $por): void
     {
+        $eraPendiente = $this->estaPendiente();
+
         $this->update([
             'estado' => self::CANCELADO,
             'cancelado_por' => $por,
             'cancelado_at' => now(),
         ]);
+
+        $this->avisarAlCliente(match (true) {
+            $por === self::CANCELADO_POR_CLIENTE => TurnoActualizado::CANCELADO_POR_CLIENTE,
+            $eraPendiente => TurnoActualizado::RECHAZADO,
+            default => TurnoActualizado::CANCELADO_POR_NEGOCIO,
+        });
+    }
+
+    /** Manda (por la cola) el email al cliente con el cambio del turno (Sprint 4, HU3). */
+    public function avisarAlCliente(string $tipo): void
+    {
+        $this->cliente->notify(new TurnoActualizado($this, $tipo));
     }
 
     public function estaPendiente(): bool

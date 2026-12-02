@@ -7,6 +7,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Queue\SerializesModels;
 
 /**
  * Base de todos los emails que manda el turnero en nombre del negocio (Sprint 4, HU2).
@@ -22,7 +23,7 @@ use Illuminate\Notifications\Notification;
  */
 abstract class AvisoDelNegocio extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use Queueable, SerializesModels; // SerializesModels: en la cola se guarda solo el id del turno y se recarga al enviar
 
     /** Intentos de envío antes de darlo por fallido. */
     public int $tries = 3;
