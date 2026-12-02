@@ -33,8 +33,11 @@ class TurnoActualizado extends AvisoDelNegocio
     /** El cliente canceló su turno (sirve de comprobante). */
     public const CANCELADO_POR_CLIENTE = 'cancelado_por_cliente';
 
+    /** Recordatorio automático antes del turno (Sprint 4, HU4). */
+    public const RECORDATORIO = 'recordatorio';
+
     public const TIPOS = [
-        self::RESERVADO, self::PENDIENTE, self::APROBADO,
+        self::RECORDATORIO, self::RESERVADO, self::PENDIENTE, self::APROBADO,
         self::RECHAZADO, self::CANCELADO_POR_NEGOCIO, self::CANCELADO_POR_CLIENTE,
     ];
 
@@ -55,6 +58,7 @@ class TurnoActualizado extends AvisoDelNegocio
         $cuando = $turno->cuandoTexto();
 
         [$asunto, $intro] = match ($this->tipo) {
+            self::RECORDATORIO => ["Recordatorio de tu turno: {$cuando}", 'Te recordamos que tenés un turno. ¡Te esperamos!'],
             self::RESERVADO => ["Turno confirmado: {$cuando}", 'Tu turno quedó reservado. Te esperamos.'],
             self::PENDIENTE => ["Recibimos tu pedido de turno: {$cuando}", 'Recibimos tu pedido. El negocio lo tiene que confirmar y te vamos a avisar por email.'],
             self::APROBADO => ["Turno confirmado: {$cuando}", '¡Buenas noticias! El negocio confirmó tu turno. Te esperamos.'],
@@ -77,9 +81,12 @@ class TurnoActualizado extends AvisoDelNegocio
         }
 
         if ($this->sigueActivo()) {
-            if ($negocio->cliente_puede_cancelar) {
+            // Qué hacer si no puede venir: cancelar desde la web (si todavía está en plazo) o avisar por teléfono.
+            if ($turno->clientePuedeCancelar($negocio)) {
                 $horas = $negocio->horas_para_cancelar;
                 $mensaje->line("Si no podés venir, cancelalo desde \"Mis turnos\" hasta {$horas} ".($horas === 1 ? 'hora' : 'horas').' antes.');
+            } elseif ($negocio->telefono) {
+                $mensaje->line("Si no podés venir, avisale al negocio al {$negocio->telefono}.");
             }
 
             return $mensaje->action('Ver mis turnos', route('mis-turnos'));
@@ -91,6 +98,6 @@ class TurnoActualizado extends AvisoDelNegocio
     /** ¿El turno sigue en pie después de este aviso? (si no, se ofrece reservar otro) */
     private function sigueActivo(): bool
     {
-        return in_array($this->tipo, [self::RESERVADO, self::PENDIENTE, self::APROBADO], true);
+        return in_array($this->tipo, [self::RECORDATORIO, self::RESERVADO, self::PENDIENTE, self::APROBADO], true);
     }
 }

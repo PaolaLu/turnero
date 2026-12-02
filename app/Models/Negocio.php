@@ -23,6 +23,7 @@ class Negocio extends Model
     public const REGLAS = [
         'intervalo_minutos', 'anticipacion_minima_horas', 'dias_maximos', 'cliente_puede_cancelar',
         'horas_para_cancelar', 'eleccion_profesional', 'confirmacion', 'turnos_futuros_maximo',
+        'horas_recordatorio', // Sprint 4, HU4
     ];
 
     /**
@@ -38,6 +39,7 @@ class Negocio extends Model
         'eleccion_profesional' => self::ELEGIR_O_CUALQUIERA,
         'confirmacion' => self::CONFIRMACION_AUTOMATICA,
         'turnos_futuros_maximo' => 3,
+        'horas_recordatorio' => 24,
     ];
 
     /*
@@ -53,6 +55,9 @@ class Negocio extends Model
     public const OPCIONES_HORAS_CANCELAR = [1 => '1 hora', 2 => '2 horas', 4 => '4 horas', 12 => '12 horas', 24 => '24 horas', 48 => '48 horas', 72 => '72 horas'];
 
     public const OPCIONES_TURNOS_FUTUROS = [0 => 'Sin límite', 1 => '1 turno', 2 => '2 turnos', 3 => '3 turnos', 5 => '5 turnos', 10 => '10 turnos'];
+
+    /** Recordatorio por email al cliente (Sprint 4, HU4). 0 = no mandar. */
+    public const OPCIONES_RECORDATORIO = [0 => 'No mandar', 2 => '2 horas antes', 12 => '12 horas antes', 24 => '24 horas antes', 48 => '48 horas antes'];
 
     /** Elección de profesional al reservar. */
     public const ELEGIR_O_CUALQUIERA = 'elegir_o_cualquiera';
@@ -86,6 +91,7 @@ class Negocio extends Model
             'cliente_puede_cancelar' => 'boolean',
             'horas_para_cancelar' => 'integer',
             'turnos_futuros_maximo' => 'integer',
+            'horas_recordatorio' => 'integer',
         ];
     }
 

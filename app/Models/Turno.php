@@ -39,7 +39,7 @@ class Turno extends Model
 
     protected $fillable = [
         'cliente_id', 'profesional_id', 'servicio_id', 'inicio', 'fin',
-        'duracion_minutos', 'precio', 'estado', 'cancelado_por', 'cancelado_at',
+        'duracion_minutos', 'precio', 'estado', 'cancelado_por', 'cancelado_at', 'recordatorio_enviado_at',
     ];
 
     protected function casts(): array
@@ -48,6 +48,7 @@ class Turno extends Model
             'inicio' => 'immutable_datetime',
             'fin' => 'immutable_datetime',
             'cancelado_at' => 'immutable_datetime',
+            'recordatorio_enviado_at' => 'immutable_datetime',
             'duracion_minutos' => 'integer',
             'precio' => 'decimal:2',
         ];

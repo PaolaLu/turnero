@@ -1,6 +1,7 @@
 <?php
 
 use App\Notifications\EmailDePrueba;
+use App\Services\Recordatorios;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schedule;
@@ -22,6 +23,10 @@ Schedule::command('queue:work', ['--stop-when-empty', '--tries=3', '--max-time=5
     ->everyMinute()
     ->withoutOverlapping(5)
     ->name('procesar-cola-de-emails');
+
+// Recordatorios antes del turno (Sprint 4, HU4): cada 15 minutos busca los que tocan
+// y los pone en la cola; salen en la próxima pasada de la tarea de arriba.
+Schedule::command('turnero:recordatorios')->everyFifteenMinutes()->withoutOverlapping(10);
 
 // Borra los envíos fallidos de hace más de 30 días, para que la tabla no crezca sin fin.
 Schedule::command('queue:prune-failed', ['--hours=720'])->daily();
@@ -46,3 +51,8 @@ Artisan::command('turnero:email-prueba {email : A qué dirección mandar el emai
 
     return 0;
 })->purpose('Manda un email de prueba para verificar la cola y el correo');
+
+Artisan::command('turnero:recordatorios', function (Recordatorios $recordatorios) {
+    $cantidad = $recordatorios->enviarPendientes();
+    $this->info($cantidad === 1 ? '1 recordatorio puesto en la cola.' : "{$cantidad} recordatorios puestos en la cola.");
+})->purpose('Pone en la cola los recordatorios de los turnos que se acercan');

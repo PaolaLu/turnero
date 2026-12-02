@@ -6,6 +6,7 @@
         ['anticipacion_minima_horas', 'Anticipación mínima', 'Cuánto antes del turno se puede reservar como mínimo.', \App\Models\Negocio::OPCIONES_ANTICIPACION],
         ['dias_maximos', 'Se puede reservar hasta', 'Cuántos días hacia adelante muestra la agenda.', \App\Models\Negocio::OPCIONES_DIAS_MAXIMOS],
         ['turnos_futuros_maximo', 'Turnos futuros por cliente', 'Cuántos turnos pendientes puede tener cada cliente a la vez.', \App\Models\Negocio::OPCIONES_TURNOS_FUTUROS],
+        ['horas_recordatorio', 'Recordatorio por email', 'Cuánto antes del turno le llega un email al cliente para recordárselo.', \App\Models\Negocio::OPCIONES_RECORDATORIO],
     ];
     $claseSelect = 'mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm';
 @endphp
