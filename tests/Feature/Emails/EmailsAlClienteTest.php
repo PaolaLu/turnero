@@ -55,7 +55,7 @@ describe('cuándo se manda', function () {
         reservarMartes();
 
         avisoEnviado($this->carla, TurnoActualizado::RESERVADO);
-        Notification::assertCount(1);
+        Notification::assertSentTimes(TurnoActualizado::class, 1);
     });
 
     test('al reservar con confirmación manual: "Recibimos tu pedido"', function () {
@@ -163,7 +163,7 @@ test('de punta a punta con la cola database: la reserva queda en "jobs" hasta qu
     Notification::swap(new ChannelManager(app())); // envío real (mailer "array"), sin el fake
 
     reservarMartes();
-    expect(DB::table('jobs')->count())->toBe(1);
+    expect(DB::table('jobs')->count())->toBe(3); // cliente + aviso a Ana y al admin (Paso 5)
 
     $this->artisan('queue:work', ['--stop-when-empty' => true])->assertSuccessful();
 

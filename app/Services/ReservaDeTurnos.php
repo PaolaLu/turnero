@@ -8,6 +8,7 @@ use App\Models\Profesional;
 use App\Models\Servicio;
 use App\Models\Turno;
 use App\Models\User;
+use App\Notifications\AvisoAlNegocio;
 use App\Notifications\TurnoActualizado;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -82,6 +83,7 @@ class ReservaDeTurnos
 
         // Email al cliente (Sprint 4, HU3), fuera de la transacción: solo si la reserva quedó guardada.
         $turno->avisarAlCliente($turno->estaPendiente() ? TurnoActualizado::PENDIENTE : TurnoActualizado::RESERVADO);
+        $turno->avisarAlNegocio($turno->estaPendiente() ? AvisoAlNegocio::PARA_APROBAR : AvisoAlNegocio::NUEVO);
 
         return $turno;
     }

@@ -24,6 +24,7 @@ class Negocio extends Model
         'intervalo_minutos', 'anticipacion_minima_horas', 'dias_maximos', 'cliente_puede_cancelar',
         'horas_para_cancelar', 'eleccion_profesional', 'confirmacion', 'turnos_futuros_maximo',
         'horas_recordatorio', // Sprint 4, HU4
+        'avisos_negocio', // Sprint 4, HU5
     ];
 
     /**
@@ -40,6 +41,7 @@ class Negocio extends Model
         'confirmacion' => self::CONFIRMACION_AUTOMATICA,
         'turnos_futuros_maximo' => 3,
         'horas_recordatorio' => 24,
+        'avisos_negocio' => self::AVISAR_AMBOS,
     ];
 
     /*
@@ -58,6 +60,22 @@ class Negocio extends Model
 
     /** Recordatorio por email al cliente (Sprint 4, HU4). 0 = no mandar. */
     public const OPCIONES_RECORDATORIO = [0 => 'No mandar', 2 => '2 horas antes', 12 => '12 horas antes', 24 => '24 horas antes', 48 => '48 horas antes'];
+
+    /** A quién del negocio se le avisa por email de turnos nuevos y cancelaciones (Sprint 4, HU5). */
+    public const AVISAR_NADIE = 'nadie';
+
+    public const AVISAR_ADMIN = 'admin';
+
+    public const AVISAR_PROFESIONAL = 'profesional';
+
+    public const AVISAR_AMBOS = 'ambos';
+
+    public const OPCIONES_AVISOS_NEGOCIO = [
+        self::AVISAR_AMBOS => 'Al profesional del turno y al administrador',
+        self::AVISAR_PROFESIONAL => 'Solo al profesional del turno',
+        self::AVISAR_ADMIN => 'Solo al administrador',
+        self::AVISAR_NADIE => 'A nadie (lo ven en la Agenda)',
+    ];
 
     /** Elección de profesional al reservar. */
     public const ELEGIR_O_CUALQUIERA = 'elegir_o_cualquiera';
