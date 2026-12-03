@@ -32,5 +32,6 @@ cancelar y ver turnos.
 ## Consecuencias
 - En SQLite (tests) `lockForUpdate` no bloquea; la lógica igual se prueba volviendo a calcular la
   disponibilidad. En MySQL (Laragon y Hostinger) el bloqueo es real.
-- Los usuarios no tienen teléfono: la agenda muestra el email del cliente.
-- Los emails de confirmación, recordatorio y cancelación quedan para la épica 5 (colas por cron).
+- Los usuarios no tienen teléfono: la agenda muestra el email del cliente (resuelto en [0016](0016-telefono-del-cliente.md)).
+- Los emails de confirmación, recordatorio y cancelación quedan para la épica 5 (resuelto en
+  [0017](0017-emails-por-cola-y-cron.md) y [0018](0018-recordatorios-y-avisos-al-negocio.md)).
