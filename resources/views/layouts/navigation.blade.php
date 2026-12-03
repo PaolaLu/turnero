@@ -39,6 +39,9 @@
                         <x-nav-link :href="route('admin.profesionales')" :active="request()->routeIs('admin.profesionales')">
                             Profesionales
                         </x-nav-link>
+                        <x-nav-link :href="route('admin.feriados')" :active="request()->routeIs('admin.feriados')">
+                            Feriados y cierres
+                        </x-nav-link>
                     @endif
                 </div>
             </div>
@@ -117,6 +120,9 @@
                 </x-responsive-nav-link>
                 <x-responsive-nav-link :href="route('admin.profesionales')" :active="request()->routeIs('admin.profesionales')">
                     Profesionales
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('admin.feriados')" :active="request()->routeIs('admin.feriados')">
+                    Feriados y cierres
                 </x-responsive-nav-link>
             @endif
         </div>

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Bloqueo;
 use App\Models\Negocio;
 use App\Models\Profesional;
 use App\Models\Servicio;
@@ -16,6 +17,7 @@ use Illuminate\Support\Collection;
  * Un horario está libre para un profesional si:
  * - el servicio entero entra dentro de una de sus franjas de ese día (Profesional::franjasDelDia),
  * - no se pisa con otro turno suyo pendiente o confirmado,
+ * - no cae en un feriado, cierre del negocio o ausencia suya (Sprint 5, tabla bloqueos),
  * - empieza después de "ahora + anticipación mínima",
  * - y el día no pasa de "hoy + días máximos".
  *
@@ -33,6 +35,9 @@ class Disponibilidad
 
     /** @var array<int, Collection<int, Turno>> turnos que ocupan horario, por profesional */
     private array $ocupados = [];
+
+    /** @var array<int, Collection<int, Bloqueo>> feriados, cierres y ausencias, por profesional */
+    private array $bloqueos = [];
 
     public function __construct(?Negocio $negocio = null)
     {
@@ -87,6 +92,8 @@ class Disponibilidad
         $duracion = $servicio->duracion_minutos;
         $minimo = $this->inicioMinimo();
         $ocupados = $this->ocupadosDe($profesional);
+        $bloqueos = $this->bloqueosDe($profesional)
+            ->filter(fn (Bloqueo $b) => $b->seSuperponeCon($dia, $dia->addDay()));
         $libres = collect();
 
         foreach ($this->franjasDe($profesional, $dia->dayOfWeekIso) as $franja) {
@@ -104,7 +111,10 @@ class Disponibilidad
                 // ¿Se pisa con algún turno? (empieza antes de que termine y termina después de que empiece)
                 $pisado = $ocupados->contains(fn (Turno $t) => $t->inicio->lt($fin) && $t->fin->gt($inicio));
 
-                if (! $pisado) {
+                // ¿Cae en un feriado, cierre o ausencia? (mismo criterio que los turnos)
+                $bloqueado = $bloqueos->contains(fn (Bloqueo $b) => $b->seSuperponeCon($inicio, $fin));
+
+                if (! $pisado && ! $bloqueado) {
                     $libres->push($inicio);
                 }
             }
@@ -197,5 +207,17 @@ class Disponibilidad
             ->activos()
             ->seSuperponenCon($this->primerDia(), $this->ultimoDia()->addDay())
             ->get(['id', 'inicio', 'fin']);
+    }
+
+    /**
+     * Feriados, cierres del negocio y ausencias del profesional entre hoy y el último día permitido.
+     * Una sola consulta por profesional.
+     */
+    private function bloqueosDe(Profesional $profesional): Collection
+    {
+        return $this->bloqueos[$profesional->id] ??= Bloqueo::query()
+            ->queAfectanA($profesional)
+            ->entreDias($this->primerDia(), $this->ultimoDia())
+            ->get();
     }
 }

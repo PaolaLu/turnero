@@ -37,6 +37,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::view('/negocio', 'admin.negocio')->name('negocio');
     Route::view('/servicios', 'admin.servicios')->name('servicios');
     Route::view('/profesionales', 'admin.profesionales')->name('profesionales');
+    Route::view('/feriados-y-cierres', 'admin.feriados-y-cierres')->name('feriados');
     Route::get('/profesionales/{profesional}/horario', fn (Profesional $profesional) => view('admin.horario-profesional', compact('profesional')))
         ->name('profesionales.horario');
 });

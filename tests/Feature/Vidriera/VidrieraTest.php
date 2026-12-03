@@ -1,8 +1,10 @@
 <?php
 
+use App\Models\Bloqueo;
 use App\Models\Profesional;
 use App\Models\Servicio;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 
 // Sprint 2, HU5: servicios y profesionales en la vidriera pública.
 
@@ -66,4 +68,24 @@ test('muestra los profesionales activos sin su email', function () {
 
 test('sin profesionales activos no aparece la sección', function () {
     $this->get('/')->assertDontSee('Quiénes atienden');
+});
+
+// Sprint 5, HU1: la vidriera avisa los feriados y cierres de los próximos 30 días.
+test('muestra los cierres del negocio de los próximos 30 días, sin ausencias de profesionales', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-07 08:00'));
+    Bloqueo::create(['fecha_desde' => '2026-12-25', 'fecha_hasta' => '2026-12-25', 'motivo' => 'Navidad']);
+    Bloqueo::create(['fecha_desde' => '2026-12-09', 'fecha_hasta' => '2026-12-09', 'hora_desde' => '14:00', 'hora_hasta' => '18:00', 'motivo' => 'Inventario']);
+    Bloqueo::create(['fecha_desde' => '2027-02-15', 'fecha_hasta' => '2027-02-16', 'motivo' => 'Carnaval']);
+    Bloqueo::create(['fecha_desde' => '2026-12-01', 'fecha_hasta' => '2026-12-02', 'motivo' => 'Ya pasó']);
+    Bloqueo::create(['profesional_id' => Profesional::factory()->create()->id, 'fecha_desde' => '2026-12-10', 'fecha_hasta' => '2026-12-10', 'motivo' => 'Dentista']);
+
+    $this->get('/')
+        ->assertSeeInOrder(['Días y horarios en que no atendemos', 'Miércoles 9/12 de 14:00 a 18:00', 'Inventario', 'Viernes 25/12', 'Navidad'])
+        ->assertDontSee('Carnaval')
+        ->assertDontSee('Ya pasó')
+        ->assertDontSee('Dentista');
+});
+
+test('sin cierres próximos no aparece el aviso', function () {
+    $this->get('/')->assertDontSee('Días y horarios en que no atendemos');
 });
