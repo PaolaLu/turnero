@@ -95,12 +95,17 @@ return [
     'uploaded' => 'No se pudo subir :attribute.',
     'url' => ':Attribute debe ser una URL válida.',
 
-    'custom' => [],
+    'custom' => [
+        'telefono' => [
+            'regex' => 'El teléfono solo puede tener números, espacios, guiones y un + al principio.',
+        ],
+    ],
 
     // Nombres de los campos tal como se muestran en los mensajes.
     'attributes' => [
         'name' => 'el nombre',
         'email' => 'el email',
+        'telefono' => 'el teléfono',
         'password' => 'la contraseña',
         'current_password' => 'la contraseña actual',
         'password_confirmation' => 'la confirmación de contraseña',

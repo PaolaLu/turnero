@@ -36,3 +36,6 @@ Una decisión aceptada no se borra: si cambia, se escribe una nueva que la reemp
 | [0013](decisiones/0013-reglas-de-reserva.md) | Reglas de reserva configurables con opciones cerradas | Aceptada |
 | [0014](decisiones/0014-turnos-y-disponibilidad.md) | Turnos y cálculo de horarios libres | Aceptada |
 | [0015](decisiones/0015-reserva-y-cancelacion.md) | Reserva sin dobles turnos, cancelación y agenda | Aceptada |
+| [0016](decisiones/0016-telefono-del-cliente.md) | Teléfono del cliente y contacto rápido desde la Agenda | Aceptada |
+| [0017](decisiones/0017-emails-por-cola-y-cron.md) | Emails por cola en la base de datos, procesada por cron | Aceptada |
+| [0018](decisiones/0018-recordatorios-y-avisos-al-negocio.md) | Emails al cliente, recordatorio y avisos al negocio | Aceptada |

@@ -6,6 +6,7 @@
         ['anticipacion_minima_horas', 'Anticipación mínima', 'Cuánto antes del turno se puede reservar como mínimo.', \App\Models\Negocio::OPCIONES_ANTICIPACION],
         ['dias_maximos', 'Se puede reservar hasta', 'Cuántos días hacia adelante muestra la agenda.', \App\Models\Negocio::OPCIONES_DIAS_MAXIMOS],
         ['turnos_futuros_maximo', 'Turnos futuros por cliente', 'Cuántos turnos pendientes puede tener cada cliente a la vez.', \App\Models\Negocio::OPCIONES_TURNOS_FUTUROS],
+        ['horas_recordatorio', 'Recordatorio por email', 'Cuánto antes del turno le llega un email al cliente para recordárselo.', \App\Models\Negocio::OPCIONES_RECORDATORIO],
     ];
     $claseSelect = 'mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm';
 @endphp
@@ -81,6 +82,22 @@
             @endforeach
         </div>
         <x-input-error :messages="$errors->get('confirmacion')" class="mt-2" />
+    </fieldset>
+
+    {{-- Sprint 4, HU5 --}}
+    <fieldset>
+        <legend class="block font-medium text-sm text-gray-700">Avisos por email al negocio</legend>
+        <p class="text-xs text-gray-500">A quién le llega un email cuando entra un turno, hay uno para aprobar o un cliente cancela.</p>
+        <div class="mt-2 space-y-2">
+            @foreach (\App\Models\Negocio::OPCIONES_AVISOS_NEGOCIO as $valor => $texto)
+                <label class="flex items-start gap-2">
+                    <input type="radio" name="avisos_negocio" value="{{ $valor }}" wire:model="avisos_negocio"
+                           class="mt-0.5 border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                    <span class="text-sm text-gray-700">{{ $texto }}</span>
+                </label>
+            @endforeach
+        </div>
+        <x-input-error :messages="$errors->get('avisos_negocio')" class="mt-2" />
     </fieldset>
 
     <div class="flex items-center gap-4">

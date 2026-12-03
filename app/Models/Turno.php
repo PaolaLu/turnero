@@ -2,11 +2,16 @@
 
 namespace App\Models;
 
+use App\Enums\Role;
+use App\Notifications\AvisoAlNegocio;
+use App\Notifications\TurnoActualizado;
 use Database\Factories\TurnoFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Notification;
 
 /**
  * Un turno reservado por un cliente con un profesional para un servicio.
@@ -38,7 +43,7 @@ class Turno extends Model
 
     protected $fillable = [
         'cliente_id', 'profesional_id', 'servicio_id', 'inicio', 'fin',
-        'duracion_minutos', 'precio', 'estado', 'cancelado_por', 'cancelado_at',
+        'duracion_minutos', 'precio', 'estado', 'cancelado_por', 'cancelado_at', 'recordatorio_enviado_at',
     ];
 
     protected function casts(): array
@@ -47,6 +52,7 @@ class Turno extends Model
             'inicio' => 'immutable_datetime',
             'fin' => 'immutable_datetime',
             'cancelado_at' => 'immutable_datetime',
+            'recordatorio_enviado_at' => 'immutable_datetime',
             'duracion_minutos' => 'integer',
             'precio' => 'decimal:2',
         ];
@@ -111,20 +117,73 @@ class Turno extends Model
             && $this->inicio->gt(now()->addHours($negocio->horas_para_cancelar));
     }
 
-    /** El admin aprueba un turno pendiente (confirmación manual). */
+    /** El admin aprueba un turno pendiente (confirmación manual). Avisa al cliente por email. */
     public function aprobar(): void
     {
         $this->update(['estado' => self::CONFIRMADO]);
+        $this->avisarAlCliente(TurnoActualizado::APROBADO);
     }
 
-    /** Cancela el turno y libera el horario. $por: cliente o negocio. */
+    /**
+     * Cancela el turno y libera el horario. $por: cliente o negocio.
+     * Avisa al cliente por email: si el negocio cancela un pendiente, es un "rechazo".
+     */
     public function cancelar(string $por): void
     {
+        $eraPendiente = $this->estaPendiente();
+
         $this->update([
             'estado' => self::CANCELADO,
             'cancelado_por' => $por,
             'cancelado_at' => now(),
         ]);
+
+        if ($por === self::CANCELADO_POR_CLIENTE) {
+            $this->avisarAlNegocio(AvisoAlNegocio::CANCELADO_POR_CLIENTE);
+        }
+
+        $this->avisarAlCliente(match (true) {
+            $por === self::CANCELADO_POR_CLIENTE => TurnoActualizado::CANCELADO_POR_CLIENTE,
+            $eraPendiente => TurnoActualizado::RECHAZADO,
+            default => TurnoActualizado::CANCELADO_POR_NEGOCIO,
+        });
+    }
+
+    /** Manda (por la cola) el email al cliente con el cambio del turno (Sprint 4, HU3). */
+    public function avisarAlCliente(string $tipo): void
+    {
+        $this->cliente->notify(new TurnoActualizado($this, $tipo));
+    }
+
+    /** Manda (por la cola) el aviso al admin y/o al profesional según la regla del negocio (Sprint 4, HU5). */
+    public function avisarAlNegocio(string $tipo): void
+    {
+        $destinatarios = $this->destinatariosDelNegocio();
+
+        if ($destinatarios->isNotEmpty()) {
+            Notification::send($destinatarios, new AvisoAlNegocio($this, $tipo));
+        }
+    }
+
+    /**
+     * Quiénes del negocio reciben los avisos de este turno, según la regla "Avisos por email al negocio".
+     * Sin repetir (el admin puede ser también el profesional) y sin usuarios que no pueden ingresar.
+     *
+     * @return Collection<int, User>
+     */
+    public function destinatariosDelNegocio(): Collection
+    {
+        $regla = Negocio::actual()->avisos_negocio;
+        $usuarios = collect();
+
+        if (in_array($regla, [Negocio::AVISAR_PROFESIONAL, Negocio::AVISAR_AMBOS], true)) {
+            $usuarios->push($this->profesional->user);
+        }
+        if (in_array($regla, [Negocio::AVISAR_ADMIN, Negocio::AVISAR_AMBOS], true)) {
+            $usuarios = $usuarios->merge(User::where('role', Role::Admin)->get());
+        }
+
+        return $usuarios->filter(fn (?User $u) => $u && $u->puedeIngresar())->unique('id')->values();
     }
 
     public function estaPendiente(): bool

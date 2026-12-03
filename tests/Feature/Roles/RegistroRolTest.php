@@ -8,6 +8,7 @@ test('quien se registra queda como cliente aunque mande otro rol', function () {
         'name' => 'Intruso',
         'email' => 'intruso@example.com',
         'password' => 'password',
+        'telefono' => '11 2345 6789',
         'password_confirmation' => 'password',
         'role' => 'admin', // intento de escalar privilegios
     ]);

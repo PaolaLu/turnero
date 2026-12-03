@@ -11,6 +11,7 @@ test('new users can register', function () {
         'name' => 'Test User',
         'email' => 'test@example.com',
         'password' => 'password',
+        'telefono' => '11 2345 6789',
         'password_confirmation' => 'password',
     ]);
 

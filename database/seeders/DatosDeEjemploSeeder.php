@@ -52,6 +52,13 @@ class DatosDeEjemploSeeder extends Seeder
             ['Diego Cliente', 'diego@turnero.test'],
         ])->map(fn ($c) => $this->usuario($c[0], $c[1], Role::Cliente));
 
+        // Sprint 4: Carla tiene teléfono (se ve "Llamar" y "WhatsApp" en la Agenda);
+        // Diego no, como un cliente registrado antes de pedir teléfono.
+        $carla = $clientes->first();
+        if (! $carla->telefono) {
+            $carla->update(['telefono' => '11 2345 6789']);
+        }
+
         // Turnos solo la primera vez (si los clientes de ejemplo todavía no tienen).
         if (Turno::whereIn('cliente_id', $clientes->pluck('id'))->exists()) {
             return;

@@ -16,6 +16,14 @@
             <x-input-error :messages="$errors->get('email')" class="mt-2" />
         </div>
 
+        <!-- Teléfono (Sprint 4): para que el negocio pueda contactarte -->
+        <div class="mt-4">
+            <x-input-label for="telefono" value="Teléfono celular" />
+            <x-text-input id="telefono" class="block mt-1 w-full" type="tel" name="telefono" :value="old('telefono')" required autocomplete="tel" inputmode="tel" maxlength="20" placeholder="11 2345 6789" />
+            <p class="mt-1 text-xs text-gray-500">Con código de área, sin 0 ni 15. El negocio lo usa para avisarte por tu turno.</p>
+            <x-input-error :messages="$errors->get('telefono')" class="mt-2" />
+        </div>
+
         <!-- Password -->
         <div class="mt-4">
             <x-input-label for="password" :value="__('Password')" />

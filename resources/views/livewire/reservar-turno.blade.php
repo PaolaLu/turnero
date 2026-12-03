@@ -156,6 +156,15 @@
                         @if ($negocio->cliente_puede_cancelar)
                             <p class="text-sm text-gray-600">Podés cancelarlo hasta {{ $negocio->horas_para_cancelar }} {{ $negocio->horas_para_cancelar === 1 ? 'hora' : 'horas' }} antes.</p>
                         @endif
+                        @unless (auth()->user()->telefono)
+                            {{-- Clientes viejos sin teléfono: se pide una sola vez y queda en su cuenta --}}
+                            <div>
+                                <x-input-label for="telefono" value="Tu teléfono celular" />
+                                <x-text-input id="telefono" type="tel" wire:model="telefono" class="mt-1 block w-full" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="11 2345 6789" />
+                                <p class="mt-1 text-xs text-gray-500">Con código de área, sin 0 ni 15. El negocio lo usa para avisarte por tu turno.</p>
+                                <x-input-error :messages="$errors->get('telefono')" class="mt-2" />
+                            </div>
+                        @endunless
                         <button type="button" wire:click="confirmar" wire:loading.attr="disabled"
                                 class="w-full inline-flex justify-center px-4 py-3 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-700 disabled:opacity-50">
                             Confirmar turno

@@ -47,7 +47,7 @@ describe('acceso', function () {
         $this->get('/reservar');
 
         $this->post('/register', [
-            'name' => 'Nueva', 'email' => 'nueva@test.com',
+            'name' => 'Nueva', 'email' => 'nueva@test.com', 'telefono' => '11 2345 6789',
             'password' => 'clave-segura-123', 'password_confirmation' => 'clave-segura-123',
         ])->assertRedirect('/reservar');
     });

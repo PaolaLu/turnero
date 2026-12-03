@@ -8,6 +8,8 @@ use App\Models\Profesional;
 use App\Models\Servicio;
 use App\Models\Turno;
 use App\Models\User;
+use App\Notifications\AvisoAlNegocio;
+use App\Notifications\TurnoActualizado;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
@@ -43,7 +45,7 @@ class ReservaDeTurnos
             throw ReservaRechazada::faltaProfesional();
         }
 
-        return DB::transaction(function () use ($negocio, $cliente, $servicio, $profesional, $inicio) {
+        $turno = DB::transaction(function () use ($negocio, $cliente, $servicio, $profesional, $inicio) {
             // Bloqueo del cliente: dos reservas suyas a la vez no pueden pasar juntas el tope.
             User::whereKey($cliente->id)->lockForUpdate()->first();
             $this->controlarTope($negocio, $cliente);
@@ -78,6 +80,12 @@ class ReservaDeTurnos
                 'estado' => $negocio->confirmacionManual() ? Turno::PENDIENTE : Turno::CONFIRMADO,
             ]);
         });
+
+        // Email al cliente (Sprint 4, HU3), fuera de la transacción: solo si la reserva quedó guardada.
+        $turno->avisarAlCliente($turno->estaPendiente() ? TurnoActualizado::PENDIENTE : TurnoActualizado::RESERVADO);
+        $turno->avisarAlNegocio($turno->estaPendiente() ? AvisoAlNegocio::PARA_APROBAR : AvisoAlNegocio::NUEVO);
+
+        return $turno;
     }
 
     /** Regla "Turnos futuros por cliente" (0 = sin límite). */

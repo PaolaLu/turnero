@@ -76,8 +76,20 @@
                 <p class="text-sm text-gray-800">{{ $turno->servicio->nombre }}@if ($esAdmin) · con {{ $turno->profesional->nombre() }}@endif</p>
                 <p class="text-sm text-gray-600">
                     {{ $turno->cliente->name }} ·
-                    <a href="mailto:{{ $turno->cliente->email }}" class="text-indigo-600 hover:underline break-all">{{ $turno->cliente->email }}</a>
+                    @if ($turno->cliente->telefono)
+                        {{ $turno->cliente->telefono }}
+                    @else
+                        <a href="mailto:{{ $turno->cliente->email }}" class="text-indigo-600 hover:underline break-all">{{ $turno->cliente->email }}</a>
+                    @endif
                 </p>
+                @if ($turno->cliente->telefono)
+                    {{-- Contacto rápido (Sprint 4, HU1): llamar o abrir WhatsApp, sin costo ni API --}}
+                    <div class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                        <a href="tel:{{ $turno->cliente->telefonoParaLlamar() }}" class="font-medium text-indigo-600 hover:text-indigo-800">Llamar</a>
+                        <a href="{{ $turno->cliente->whatsappUrl() }}" target="_blank" rel="noopener" class="font-medium text-green-700 hover:text-green-900">WhatsApp</a>
+                        <a href="mailto:{{ $turno->cliente->email }}" class="font-medium text-gray-600 hover:text-gray-800">Email</a>
+                    </div>
+                @endif
                 @if ($turno->estaCancelado())
                     <p class="text-xs text-gray-500">Cancelado por {{ $turno->cancelado_por === \App\Models\Turno::CANCELADO_POR_CLIENTE ? 'el cliente' : 'el negocio' }}.</p>
                 @elseif ($esAdmin)

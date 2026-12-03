@@ -28,11 +28,22 @@ class UserFactory extends Factory
         return [
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
+            'telefono' => '11 '.fake()->numerify('#### ####'),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
             'role' => Role::Cliente,
         ];
+    }
+
+    /**
+     * Usuario sin teléfono (como los clientes que se registraron antes del Sprint 4).
+     */
+    public function sinTelefono(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'telefono' => null,
+        ]);
     }
 
     /**
