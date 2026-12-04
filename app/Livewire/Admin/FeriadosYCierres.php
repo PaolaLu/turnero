@@ -45,9 +45,20 @@ class FeriadosYCierres extends Component
 
     public ?string $motivo = null;
 
+    /**
+     * Abre el formulario vacío, con valores de ejemplo para no arrancar de cero:
+     * mañana, una semana si son varios días, y la mañana (9 a 13) si son unas horas.
+     */
     public function nuevo(): void
     {
         $this->limpiarFormulario();
+
+        $manana = CarbonImmutable::tomorrow();
+        $this->fechaDesde = $manana->toDateString();
+        $this->fechaHasta = $manana->addDays(7)->toDateString();
+        $this->horaDesde = '09:00';
+        $this->horaHasta = '13:00';
+
         $this->mostrarFormulario = true;
     }
 

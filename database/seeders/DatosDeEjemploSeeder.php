@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Enums\Role;
+use App\Models\Bloqueo;
 use App\Models\HorarioAtencion;
 use App\Models\Profesional;
 use App\Models\Servicio;
@@ -20,6 +21,7 @@ use Illuminate\Support\Facades\Hash;
  * No borra nada: solo agrega lo que falte.
  * - Horario del negocio (lunes a viernes 9-13 y 16-20, sábado 9-13) solo si no hay ninguno cargado.
  * - Servicios "Corte" y "Color", profesionales Ana y Beto, y clientes de ejemplo.
+ * - Feriados y cierres de ejemplo (Navidad, Año Nuevo y una tarde de inventario), solo si no hay ninguno.
  * - Algunos turnos en los próximos días, en horarios libres.
  * Todos los usuarios de ejemplo tienen la contraseña "password".
  */
@@ -59,6 +61,8 @@ class DatosDeEjemploSeeder extends Seeder
             $carla->update(['telefono' => '11 2345 6789']);
         }
 
+        $this->cierresDeEjemplo();
+
         // Turnos solo la primera vez (si los clientes de ejemplo todavía no tienen).
         if (Turno::whereIn('cliente_id', $clientes->pluck('id'))->exists()) {
             return;
@@ -88,6 +92,44 @@ class DatosDeEjemploSeeder extends Seeder
         }
 
         $this->command?->info('Datos de ejemplo cargados. Usuarios: cliente@turnero.test, ana@turnero.test (contraseña: password).');
+    }
+
+    /**
+     * Sprint 5: cierres de ejemplo para ver el aviso del inicio y los días bloqueados al reservar.
+     * Solo si el negocio todavía no cargó ninguno. La tarde de inventario cae siempre dentro de los
+     * próximos 30 días, así el aviso amarillo del inicio se ve enseguida.
+     */
+    private function cierresDeEjemplo(): void
+    {
+        if (Bloqueo::exists()) {
+            return;
+        }
+
+        $hoy = today()->toImmutable();
+        // El próximo día que todavía no pasó (este año o el que viene).
+        $proximo = fn (int $mes, int $dia) => $hoy->setDate($hoy->year, $mes, $dia)->lt($hoy)
+            ? $hoy->setDate($hoy->year + 1, $mes, $dia)
+            : $hoy->setDate($hoy->year, $mes, $dia);
+
+        // Inventario: el primer día de lunes a viernes a partir de dentro de 3 días, de 16 a 20.
+        $inventario = $hoy->addDays(3);
+        while ($inventario->isWeekend()) {
+            $inventario = $inventario->addDay();
+        }
+
+        foreach ([
+            ['fecha' => $proximo(12, 25), 'motivo' => 'Navidad'],
+            ['fecha' => $proximo(1, 1), 'motivo' => 'Año Nuevo'],
+            ['fecha' => $inventario, 'motivo' => 'Inventario', 'horas' => ['16:00', '20:00']],
+        ] as $cierre) {
+            Bloqueo::create([
+                'fecha_desde' => $cierre['fecha']->toDateString(),
+                'fecha_hasta' => $cierre['fecha']->toDateString(),
+                'hora_desde' => $cierre['horas'][0] ?? null,
+                'hora_hasta' => $cierre['horas'][1] ?? null,
+                'motivo' => $cierre['motivo'],
+            ]);
+        }
     }
 
     private function usuario(string $nombre, string $email, Role $rol): User

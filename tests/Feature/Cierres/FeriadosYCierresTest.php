@@ -43,6 +43,21 @@ describe('acceso', function () {
 });
 
 describe('cargar', function () {
+    test('el formulario nuevo viene con valores de ejemplo: mañana, una semana y la mañana', function () {
+        pantallaCierres()
+            ->assertSet('tipo', 'dia')
+            ->assertSet('fechaDesde', '2026-12-08')
+            ->assertSet('fechaHasta', '2026-12-15')
+            ->assertSet('horaDesde', '09:00')
+            ->assertSet('horaHasta', '13:00');
+    });
+
+    test('con los valores de ejemplo se guarda directo (varios días = una semana)', function () {
+        pantallaCierres()->set('tipo', 'dias')->call('guardar')->assertHasNoErrors();
+
+        expect(Bloqueo::sole()->cuandoTexto())->toBe('Del Martes 8/12 al Martes 15/12');
+    });
+
     test('un día completo', function () {
         pantallaCierres()
             ->set('fechaDesde', '2026-12-25')
@@ -101,7 +116,7 @@ describe('cargar', function () {
         'hasta antes de desde' => [['tipo' => 'dias', 'fechaDesde' => '2026-12-20', 'fechaHasta' => '2026-12-10'], 'fechaHasta'],
         'hasta igual a desde' => [['tipo' => 'dias', 'fechaDesde' => '2026-12-20', 'fechaHasta' => '2026-12-20'], 'fechaHasta'],
         'más de un año' => [['tipo' => 'dias', 'fechaDesde' => '2026-12-20', 'fechaHasta' => '2027-12-21'], 'fechaHasta'],
-        'sin horas' => [['tipo' => 'horas', 'fechaDesde' => '2026-12-09'], 'horaDesde'],
+        'sin horas' => [['tipo' => 'horas', 'fechaDesde' => '2026-12-09', 'horaDesde' => ''], 'horaDesde'],
         'hora fin antes' => [['tipo' => 'horas', 'fechaDesde' => '2026-12-09', 'horaDesde' => '18:00', 'horaHasta' => '14:00'], 'horaHasta'],
         'tipo inventado' => [['tipo' => 'semana', 'fechaDesde' => '2026-12-09'], 'tipo'],
         'motivo largo' => [['fechaDesde' => '2026-12-09', 'motivo' => str_repeat('a', 101)], 'motivo'],
