@@ -47,6 +47,19 @@ return [
             'report' => false,
         ],
 
+        // Archivos subidos que se muestran en la web (logo del negocio). Sprint 6, HU1:
+        // se guardan directo dentro de la carpeta pública (public/uploads en Laragon,
+        // public_html/uploads en Hostinger), porque Hostinger bloquea los enlaces
+        // simbólicos y "php artisan storage:link" no funciona ahí. Ver decisión 0022.
+        'uploads' => [
+            'driver' => 'local',
+            'root' => public_path('uploads'),
+            'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/uploads',
+            'visibility' => 'public',
+            'throw' => false,
+            'report' => false,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

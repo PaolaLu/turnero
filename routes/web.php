@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\EstadoDelSistemaController;
 use App\Http\Controllers\InvitacionController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PwaManifestController;
@@ -42,6 +43,10 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::view('/feriados-y-cierres', 'admin.feriados-y-cierres')->name('feriados');
     Route::get('/profesionales/{profesional}/horario', fn (Profesional $profesional) => view('admin.horario-profesional', compact('profesional')))
         ->name('profesionales.horario');
+    // Estado del sistema (Sprint 6, HU1): revisión de la instalación y email de prueba.
+    Route::get('/estado', [EstadoDelSistemaController::class, 'show'])->name('estado');
+    Route::post('/estado/email-de-prueba', [EstadoDelSistemaController::class, 'emailDePrueba'])
+        ->middleware('throttle:3,1')->name('estado.email-prueba');
 });
 
 Route::middleware('auth')->group(function () {

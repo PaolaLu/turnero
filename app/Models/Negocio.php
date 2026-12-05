@@ -12,6 +12,9 @@ use Illuminate\Database\QueryException;
  */
 class Negocio extends Model
 {
+    /** Disco donde se guarda el logo (ver config/filesystems.php). */
+    public const DISCO_LOGO = 'uploads';
+
     protected $table = 'negocio';
 
     protected $fillable = [
@@ -162,14 +165,15 @@ class Negocio extends Model
     }
 
     /**
-     * URL pública del logo (relativa, ej: /storage/logos/abc.png), o null si no hay logo.
+     * URL pública del logo (relativa, ej: /uploads/logos/abc.png), o null si no hay logo.
      *
      * Es relativa a propósito: así funciona igual con http o https y aunque
      * APP_URL no coincida exactamente con la dirección real del sitio.
-     * Requiere el enlace public/storage (php artisan storage:link).
+     * El archivo está en el disco "uploads" (dentro de la carpeta pública): no hace
+     * falta "php artisan storage:link" (Sprint 6, decisión 0022).
      */
     public function logoUrl(): ?string
     {
-        return $this->logo_path ? '/storage/'.ltrim($this->logo_path, '/') : null;
+        return $this->logo_path ? '/uploads/'.ltrim($this->logo_path, '/') : null;
     }
 }

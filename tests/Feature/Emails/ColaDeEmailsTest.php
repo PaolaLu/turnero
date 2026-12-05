@@ -89,7 +89,7 @@ describe('plantilla', function () {
 
         $html = (string) (new EmailDePrueba)->toMail(new AnonymousNotifiable)->render();
 
-        expect($html)->toContain(url('/storage/logos/lola.png'));
+        expect($html)->toContain(url('/uploads/logos/lola.png'));
     });
 });
 

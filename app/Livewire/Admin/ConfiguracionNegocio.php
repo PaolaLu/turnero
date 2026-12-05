@@ -97,10 +97,10 @@ class ConfiguracionNegocio extends Component
 
             if ($this->logo) {
                 $anterior = $negocio->logo_path;
-                $negocio->logo_path = $this->logo->store('logos', 'public');
+                $negocio->logo_path = $this->logo->store('logos', Negocio::DISCO_LOGO);
 
                 if ($anterior) {
-                    Storage::disk('public')->delete($anterior);
+                    Storage::disk(Negocio::DISCO_LOGO)->delete($anterior);
                 }
             }
 
@@ -126,7 +126,7 @@ class ConfiguracionNegocio extends Component
         $negocio = Negocio::query()->first();
 
         if ($negocio?->logo_path) {
-            Storage::disk('public')->delete($negocio->logo_path);
+            Storage::disk(Negocio::DISCO_LOGO)->delete($negocio->logo_path);
             $negocio->logo_path = null;
             $negocio->save();
         }
