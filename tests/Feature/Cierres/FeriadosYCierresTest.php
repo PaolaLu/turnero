@@ -64,7 +64,7 @@ describe('cargar', function () {
             ->set('motivo', ' Navidad ')
             ->call('guardar')
             ->assertHasNoErrors()
-            ->assertDispatched('cierre-guardado')
+            ->assertDispatched('bloqueo-guardado')
             ->assertSet('mostrarFormulario', false)
             ->assertSee('Viernes 25/12')
             ->assertSee('Navidad');

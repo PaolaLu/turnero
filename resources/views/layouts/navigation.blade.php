@@ -28,6 +28,9 @@
                         <x-nav-link :href="route('agenda')" :active="request()->routeIs('agenda')">
                             Agenda
                         </x-nav-link>
+                        <x-nav-link :href="route('ausencias')" :active="request()->routeIs('ausencias')">
+                            Ausencias
+                        </x-nav-link>
                     @endif
                     @if (Auth::user()->isAdmin())
                         <x-nav-link :href="route('admin.negocio')" :active="request()->routeIs('admin.negocio')">
@@ -109,6 +112,9 @@
             @if (Auth::user()->isAdmin() || Auth::user()->isProfesional())
                 <x-responsive-nav-link :href="route('agenda')" :active="request()->routeIs('agenda')">
                     Agenda
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('ausencias')" :active="request()->routeIs('ausencias')">
+                    Ausencias
                 </x-responsive-nav-link>
             @endif
             @if (Auth::user()->isAdmin())

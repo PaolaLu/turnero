@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Models\Bloqueo;
 use App\Models\Negocio;
 use App\Models\Profesional;
 use App\Models\Turno;
@@ -118,6 +119,7 @@ class Agenda extends Component
 
         return view('livewire.agenda', [
             'dia' => $dia,
+            'bloqueos' => $this->bloqueosDelDia($dia),
             'esHoy' => $dia->isToday(),
             'esAdmin' => $esAdmin,
             'turnos' => $turnos,
@@ -125,6 +127,25 @@ class Agenda extends Component
             'profesionales' => $esAdmin ? Profesional::with('user')->orderBy('id')->get() : collect(),
             'negocio' => Negocio::actual(),
         ]);
+    }
+
+    /**
+     * Cierres del negocio y ausencias de ese día (Sprint 5), para avisarlo arriba de los turnos.
+     * El admin ve las de todos (o las del profesional filtrado); el profesional, el negocio y las suyas.
+     */
+    private function bloqueosDelDia(CarbonImmutable $dia)
+    {
+        $profesionalId = $this->esAdmin()
+            ? ($this->profesionalId !== '' ? (int) $this->profesionalId : null)
+            : (auth()->user()->profesional?->id ?? 0);
+
+        return Bloqueo::query()
+            ->entreDias($dia, $dia)
+            ->when($profesionalId !== null, fn ($q) => $q->where(fn ($q) => $q->whereNull('profesional_id')->orWhere('profesional_id', $profesionalId)))
+            ->with('profesional.user')
+            ->orderByRaw('profesional_id is not null')
+            ->ordenados()
+            ->get();
     }
 
     private function esAdmin(): bool

@@ -22,7 +22,20 @@ class Bloqueo extends Model
 
     protected $fillable = ['profesional_id', 'fecha_desde', 'fecha_hasta', 'hora_desde', 'hora_hasta', 'motivo'];
 
-    /** Un cierre puede durar como mucho un año. */
+    /** Qué se bloquea: un día completo, varios días seguidos o unas horas de un día (formularios). */
+    public const TIPO_DIA = 'dia';
+
+    public const TIPO_DIAS = 'dias';
+
+    public const TIPO_HORAS = 'horas';
+
+    public const TIPOS = [
+        self::TIPO_DIA => 'Un día completo',
+        self::TIPO_DIAS => 'Varios días seguidos',
+        self::TIPO_HORAS => 'Unas horas de un día',
+    ];
+
+    /** Un bloqueo puede durar como mucho un año. */
     public const DIAS_MAXIMOS = 366;
 
     protected function casts(): array
@@ -54,6 +67,12 @@ class Bloqueo extends Model
     public function scopeEntreDias(Builder $query, \DateTimeInterface $desde, \DateTimeInterface $hasta): Builder
     {
         return $query->whereDate('fecha_desde', '<=', $hasta)->whereDate('fecha_hasta', '>=', $desde);
+    }
+
+    /** Ausencias de profesionales (no cierres del negocio). */
+    public function scopeAusencias(Builder $query): Builder
+    {
+        return $query->whereNotNull('profesional_id');
     }
 
     /** Bloqueos que todavía no terminaron (terminan hoy o después). */
@@ -94,6 +113,14 @@ class Bloqueo extends Model
     public function seSuperponeCon(\DateTimeInterface $inicio, \DateTimeInterface $fin): bool
     {
         return $this->inicio()->lt($fin) && $this->fin()->gt($inicio);
+    }
+
+    /** Horario dentro de un día, para la Agenda: "todo el día" o "de 14:00 a 18:00". */
+    public function horarioTexto(): string
+    {
+        return $this->esPorHoras()
+            ? 'de '.substr($this->hora_desde, 0, 5).' a '.substr($this->hora_hasta, 0, 5)
+            : 'todo el día';
     }
 
     /** Texto corto para listas y para la vidriera: "Jueves 25/12", "Del 2/1 al 15/1", "Lunes 7/12 de 14:00 a 18:00". */

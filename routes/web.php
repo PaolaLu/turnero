@@ -30,6 +30,8 @@ Route::middleware(['auth', 'verified', 'role:cliente'])->group(function () {
 // Agenda de turnos (Sprint 3, HU5): el admin ve todos, el profesional solo los suyos.
 Route::middleware(['auth', 'verified', 'role:admin,profesional'])->group(function () {
     Route::view('/agenda', 'agenda.index')->name('agenda');
+    // Ausencias del profesional (Sprint 5, HU2): el admin las de todos, el profesional las suyas.
+    Route::view('/ausencias', 'ausencias.index')->name('ausencias');
 });
 
 // Panel del administrador del negocio

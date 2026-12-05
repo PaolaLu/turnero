@@ -65,6 +65,22 @@
             @endif
         </div>
 
+        {{-- Cierres del negocio y ausencias de este día (Sprint 5) --}}
+        @if ($bloqueos->isNotEmpty())
+            <ul class="rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-900 space-y-1">
+                @foreach ($bloqueos as $bloqueo)
+                    <li wire:key="bloqueo-{{ $bloqueo->id }}">
+                        @if ($bloqueo->profesional_id)
+                            <span class="font-semibold">{{ $esAdmin ? $bloqueo->profesional->nombre().' no atiende' : 'No atendés' }}</span>
+                        @else
+                            <span class="font-semibold">Negocio cerrado</span>
+                        @endif
+                        {{ $bloqueo->horarioTexto() }}@if ($bloqueo->motivo): {{ $bloqueo->motivo }}@endif
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+
         {{-- Turnos del día --}}
         @forelse ($turnos as $turno)
             @php [$estadoTexto, $estadoClase] = $estados[$turno->estado]; @endphp

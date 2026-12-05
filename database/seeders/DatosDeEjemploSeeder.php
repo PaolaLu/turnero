@@ -21,7 +21,8 @@ use Illuminate\Support\Facades\Hash;
  * No borra nada: solo agrega lo que falte.
  * - Horario del negocio (lunes a viernes 9-13 y 16-20, sábado 9-13) solo si no hay ninguno cargado.
  * - Servicios "Corte" y "Color", profesionales Ana y Beto, y clientes de ejemplo.
- * - Feriados y cierres de ejemplo (Navidad, Año Nuevo y una tarde de inventario), solo si no hay ninguno.
+ * - Feriados y cierres de ejemplo (Navidad, Año Nuevo y una tarde de inventario) y una ausencia de Beto,
+ *   solo si no hay ninguno cargado.
  * - Algunos turnos en los próximos días, en horarios libres.
  * Todos los usuarios de ejemplo tienen la contraseña "password".
  */
@@ -61,7 +62,7 @@ class DatosDeEjemploSeeder extends Seeder
             $carla->update(['telefono' => '11 2345 6789']);
         }
 
-        $this->cierresDeEjemplo();
+        $this->cierresDeEjemplo($beto);
 
         // Turnos solo la primera vez (si los clientes de ejemplo todavía no tienen).
         if (Turno::whereIn('cliente_id', $clientes->pluck('id'))->exists()) {
@@ -99,7 +100,7 @@ class DatosDeEjemploSeeder extends Seeder
      * Solo si el negocio todavía no cargó ninguno. La tarde de inventario cae siempre dentro de los
      * próximos 30 días, así el aviso amarillo del inicio se ve enseguida.
      */
-    private function cierresDeEjemplo(): void
+    private function cierresDeEjemplo(Profesional $beto): void
     {
         if (Bloqueo::exists()) {
             return;
@@ -117,12 +118,20 @@ class DatosDeEjemploSeeder extends Seeder
             $inventario = $inventario->addDay();
         }
 
+        // Ausencia de Beto (Sprint 5, HU2): el primer día de lunes a viernes a partir de dentro de 5 días.
+        $capacitacion = $hoy->addDays(5);
+        while ($capacitacion->isWeekend()) {
+            $capacitacion = $capacitacion->addDay();
+        }
+
         foreach ([
+            ['fecha' => $capacitacion, 'motivo' => 'Capacitación', 'profesional' => $beto->id],
             ['fecha' => $proximo(12, 25), 'motivo' => 'Navidad'],
             ['fecha' => $proximo(1, 1), 'motivo' => 'Año Nuevo'],
             ['fecha' => $inventario, 'motivo' => 'Inventario', 'horas' => ['16:00', '20:00']],
         ] as $cierre) {
             Bloqueo::create([
+                'profesional_id' => $cierre['profesional'] ?? null,
                 'fecha_desde' => $cierre['fecha']->toDateString(),
                 'fecha_hasta' => $cierre['fecha']->toDateString(),
                 'hora_desde' => $cierre['horas'][0] ?? null,
