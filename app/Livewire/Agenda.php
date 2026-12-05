@@ -2,10 +2,13 @@
 
 namespace App\Livewire;
 
+use App\Exceptions\ReservaRechazada;
 use App\Models\Bloqueo;
 use App\Models\Negocio;
 use App\Models\Profesional;
 use App\Models\Turno;
+use App\Services\Disponibilidad;
+use App\Services\ReservaDeTurnos;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Url;
@@ -29,6 +32,20 @@ class Agenda extends Component
     public string $profesionalId = '';
 
     public ?string $aviso = null;
+
+    /*
+     * Reprogramar (Sprint 5, HU4, solo admin): el panel se abre debajo del turno.
+     * Se elige profesional, día y hora entre los horarios libres, como al reservar.
+     */
+    public ?int $reprogramandoId = null;
+
+    public string $nuevoProfesionalId = '';
+
+    public string $nuevaFecha = '';
+
+    public string $nuevaHora = '';
+
+    public ?string $errorReprogramar = null;
 
     public function mount(): void
     {
@@ -56,6 +73,7 @@ class Agenda extends Component
     {
         $this->fecha = CarbonImmutable::today()->toDateString();
         $this->aviso = null;
+        $this->cerrarReprogramar();
     }
 
     /** Ir a un día puntual (desde los pendientes o el selector de fecha). */
@@ -64,6 +82,7 @@ class Agenda extends Component
         try {
             $this->fecha = CarbonImmutable::createFromFormat('!Y-m-d', $fecha)->toDateString();
             $this->aviso = null;
+            $this->cerrarReprogramar();
         } catch (\Throwable) {
             // Fecha inválida: se queda en el día actual.
         }
@@ -100,6 +119,113 @@ class Agenda extends Component
         }
     }
 
+    public function abrirReprogramar(int $id): void
+    {
+        $turno = $this->turnoDelAdmin($id);
+
+        if (! $turno?->sePuedeReprogramar()) {
+            return;
+        }
+
+        $this->reprogramandoId = $turno->id;
+        $this->nuevoProfesionalId = (string) $turno->profesional_id;
+        $this->nuevaFecha = $turno->inicio->toDateString();
+        $this->nuevaHora = '';
+        $this->errorReprogramar = null;
+        $this->aviso = null;
+    }
+
+    public function cerrarReprogramar(): void
+    {
+        $this->reset('reprogramandoId', 'nuevoProfesionalId', 'nuevaFecha', 'nuevaHora', 'errorReprogramar');
+    }
+
+    /** Al cambiar profesional o día, la hora elegida deja de valer. */
+    public function updatedNuevoProfesionalId(): void
+    {
+        $this->nuevaHora = '';
+    }
+
+    public function updatedNuevaFecha(): void
+    {
+        $this->nuevaHora = '';
+    }
+
+    public function elegirHora(string $hora): void
+    {
+        $this->nuevaHora = $hora;
+        $this->errorReprogramar = null;
+    }
+
+    public function confirmarReprogramar(ReservaDeTurnos $reservas): void
+    {
+        $turno = $this->reprogramandoId ? $this->turnoDelAdmin($this->reprogramandoId) : null;
+        $profesional = Profesional::find((int) $this->nuevoProfesionalId);
+
+        if (! $turno || ! $profesional || $this->nuevaHora === '') {
+            $this->errorReprogramar = 'Elegí profesional, día y hora.';
+
+            return;
+        }
+
+        try {
+            $inicio = CarbonImmutable::createFromFormat('!Y-m-d H:i', $this->nuevaFecha.' '.$this->nuevaHora);
+            $turno = $reservas->reprogramar($turno, $profesional, $inicio, Turno::CANCELADO_POR_NEGOCIO);
+        } catch (ReservaRechazada $e) {
+            $this->errorReprogramar = $e->getMessage();
+            $this->nuevaHora = '';
+
+            return;
+        } catch (\Throwable) {
+            $this->errorReprogramar = 'Fecha u hora inválida.';
+
+            return;
+        }
+
+        $this->cerrarReprogramar();
+        $this->aviso = 'Turno de '.$turno->cliente->name.' reprogramado para el '.$turno->cuandoTexto()
+            .'. Le avisamos por email.';
+    }
+
+    /**
+     * Datos del panel Reprogramar: profesionales que hacen el servicio y horarios libres
+     * del día elegido (sin contar el propio turno).
+     */
+    private function datosReprogramar(): ?array
+    {
+        $turno = $this->reprogramandoId ? Turno::with('servicio')->find($this->reprogramandoId) : null;
+
+        if (! $turno) {
+            return null;
+        }
+
+        $servicio = app(ReservaDeTurnos::class)->servicioConDuracionDe($turno);
+        $disponibilidad = (new Disponibilidad)->sinContar($turno);
+        $profesionales = $disponibilidad->profesionalesPara($servicio);
+        $profesional = $profesionales->firstWhere('id', (int) $this->nuevoProfesionalId);
+
+        try {
+            $fecha = CarbonImmutable::createFromFormat('!Y-m-d', $this->nuevaFecha);
+        } catch (\Throwable) {
+            $fecha = null;
+        }
+
+        $horas = $profesional && $fecha
+            ? $disponibilidad->horariosLibres($servicio, $profesional, $fecha)
+                // No ofrecer el mismo horario que ya tiene con el mismo profesional.
+                ->reject(fn ($h) => $profesional->id === $turno->profesional_id && $h->equalTo($turno->inicio))
+                ->map->format('H:i')->values()
+            : collect();
+
+        return [
+            'turno' => $turno,
+            'profesionales' => $profesionales,
+            'horas' => $horas,
+            'primerDia' => $disponibilidad->primerDia()->toDateString(),
+            'ultimoDia' => $disponibilidad->ultimoDia()->toDateString(),
+        ];
+    }
+
     public function render()
     {
         $dia = CarbonImmutable::parse($this->fecha);
@@ -120,6 +246,7 @@ class Agenda extends Component
         return view('livewire.agenda', [
             'dia' => $dia,
             'bloqueos' => $this->bloqueosDelDia($dia),
+            'reprogramar' => $esAdmin ? $this->datosReprogramar() : null,
             'esHoy' => $dia->isToday(),
             'esAdmin' => $esAdmin,
             'turnos' => $turnos,
@@ -176,5 +303,6 @@ class Agenda extends Component
     {
         $this->fecha = CarbonImmutable::parse($this->fecha)->addDays($dias)->toDateString();
         $this->aviso = null;
+        $this->cerrarReprogramar();
     }
 }

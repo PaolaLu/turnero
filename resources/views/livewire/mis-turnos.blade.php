@@ -16,6 +16,9 @@
                     <div class="min-w-0">
                         <p class="font-semibold text-gray-900">{{ $turno->cuandoTexto() }}</p>
                         <p class="text-sm text-gray-600">{{ $turno->servicio->nombre }} con {{ $turno->profesional->nombre() }}</p>
+                        @if ($turno->cuandoAnteriorTexto())
+                            <p class="text-xs text-indigo-700">Cambió de horario. Antes era el {{ $turno->cuandoAnteriorTexto() }}.</p>
+                        @endif
                         @if ($turno->precioTexto())
                             <p class="text-sm text-gray-600">{{ $turno->precioTexto() }}</p>
                         @endif

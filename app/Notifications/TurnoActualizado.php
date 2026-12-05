@@ -36,8 +36,11 @@ class TurnoActualizado extends AvisoDelNegocio
     /** Recordatorio automático antes del turno (Sprint 4, HU4). */
     public const RECORDATORIO = 'recordatorio';
 
+    /** Se cambió el día, la hora o el profesional del turno (Sprint 5, HU4). */
+    public const REPROGRAMADO = 'reprogramado';
+
     public const TIPOS = [
-        self::RECORDATORIO, self::RESERVADO, self::PENDIENTE, self::APROBADO,
+        self::REPROGRAMADO, self::RECORDATORIO, self::RESERVADO, self::PENDIENTE, self::APROBADO,
         self::RECHAZADO, self::CANCELADO_POR_NEGOCIO, self::CANCELADO_POR_CLIENTE,
     ];
 
@@ -58,6 +61,11 @@ class TurnoActualizado extends AvisoDelNegocio
         $cuando = $turno->cuandoTexto();
 
         [$asunto, $intro] = match ($this->tipo) {
+            self::REPROGRAMADO => $turno->reprogramado_por === Turno::CANCELADO_POR_CLIENTE
+                ? ["Cambiaste tu turno: ahora es el {$cuando}", $turno->estaPendiente()
+                    ? 'Recibimos el cambio de tu turno. El negocio lo tiene que confirmar y te vamos a avisar por email.'
+                    : 'Cambiaste tu turno. Te esperamos en el horario nuevo.']
+                : ["Tu turno cambió: ahora es el {$cuando}", 'El negocio cambió tu turno. Disculpá las molestias. Si el nuevo horario no te sirve, avisanos.'],
             self::RECORDATORIO => ["Recordatorio de tu turno: {$cuando}", 'Te recordamos que tenés un turno. ¡Te esperamos!'],
             self::RESERVADO => ["Turno confirmado: {$cuando}", 'Tu turno quedó reservado. Te esperamos.'],
             self::PENDIENTE => ["Recibimos tu pedido de turno: {$cuando}", 'Recibimos tu pedido. El negocio lo tiene que confirmar y te vamos a avisar por email.'],
@@ -73,6 +81,9 @@ class TurnoActualizado extends AvisoDelNegocio
         $mensaje->line('**Servicio:** '.$turno->servicio->nombre)
             ->line('**Con:** '.$turno->profesional->nombre())
             ->line('**Cuándo:** '.$cuando);
+        if ($this->tipo === self::REPROGRAMADO && $turno->cuandoAnteriorTexto()) {
+            $mensaje->line('**Antes era:** '.$turno->cuandoAnteriorTexto().' (ese horario ya no vale)');
+        }
         if ($turno->precioTexto()) {
             $mensaje->line('**Precio:** '.$turno->precioTexto().' (se abona en el local)');
         }
@@ -98,6 +109,6 @@ class TurnoActualizado extends AvisoDelNegocio
     /** ¿El turno sigue en pie después de este aviso? (si no, se ofrece reservar otro) */
     private function sigueActivo(): bool
     {
-        return in_array($this->tipo, [self::RECORDATORIO, self::RESERVADO, self::PENDIENTE, self::APROBADO], true);
+        return in_array($this->tipo, [self::REPROGRAMADO, self::RECORDATORIO, self::RESERVADO, self::PENDIENTE, self::APROBADO], true);
     }
 }

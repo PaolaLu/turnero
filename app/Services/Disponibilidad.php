@@ -39,9 +39,24 @@ class Disponibilidad
     /** @var array<int, Collection<int, Bloqueo>> feriados, cierres y ausencias, por profesional */
     private array $bloqueos = [];
 
+    /** Turno que no cuenta como ocupado (el que se está reprogramando, Sprint 5 HU4). */
+    private ?int $sinContarId = null;
+
     public function __construct(?Negocio $negocio = null)
     {
         $this->negocio = $negocio ?? Negocio::actual();
+    }
+
+    /**
+     * Calcula como si este turno no existiera: al reprogramarlo, su propio horario no lo bloquea
+     * (por ejemplo, para correrlo 15 minutos). Llamar antes de pedir horarios.
+     */
+    public function sinContar(Turno $turno): static
+    {
+        $this->sinContarId = $turno->id;
+        $this->ocupados = [];
+
+        return $this;
     }
 
     /** Primer día en que se puede reservar (hoy). */
@@ -206,6 +221,7 @@ class Disponibilidad
             ->where('profesional_id', $profesional->id)
             ->activos()
             ->seSuperponenCon($this->primerDia(), $this->ultimoDia()->addDay())
+            ->when($this->sinContarId, fn ($q) => $q->whereKeyNot($this->sinContarId))
             ->get(['id', 'inicio', 'fin']);
     }
 
