@@ -93,7 +93,7 @@ test('fuera del plazo no puede cancelar y ve el teléfono del negocio', function
 
     Livewire::actingAs($this->cliente)->test(MisTurnos::class)
         ->assertDontSee('Cancelar turno')
-        ->assertSee('Para cancelar, comunicate con el negocio')
+        ->assertSee('Para cancelar o cambiar el turno, comunicate con el negocio')
         ->assertSee('+54 11 5555-1234')
         ->call('cancelar', $turno->id)
         ->assertSee('ya no se puede cancelar');

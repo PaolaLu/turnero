@@ -115,6 +115,12 @@ class ReservaDeTurnos
                 throw ReservaRechazada::noSePuedeReprogramar();
             }
 
+            // El cliente: dentro del plazo y de la cantidad de cambios (regla del negocio), y con el mismo profesional.
+            $porCliente = $por === Turno::CANCELADO_POR_CLIENTE;
+            if ($porCliente && (! $turno->clientePuedeReprogramar($negocio) || $profesional->id !== $turno->profesional_id)) {
+                throw ReservaRechazada::clienteNoPuedeReprogramar();
+            }
+
             if ($turno->profesional_id === $profesional->id && $turno->inicio->equalTo($inicio)) {
                 throw ReservaRechazada::mismoHorario();
             }
@@ -143,11 +149,17 @@ class ReservaDeTurnos
                 'reprogramado_por' => $por,
                 'reprogramado_at' => now(),
                 'recordatorio_enviado_at' => null,
+                'reprogramaciones_cliente' => $turno->reprogramaciones_cliente + ($porCliente ? 1 : 0),
             ]);
         });
 
         $turno->refresh();
         $turno->avisarAlCliente(TurnoActualizado::REPROGRAMADO);
+
+        // HU5: si lo cambió el cliente, el negocio se entera (según la regla de avisos).
+        if ($por === Turno::CANCELADO_POR_CLIENTE) {
+            $turno->avisarAlNegocio($turno->estaPendiente() ? AvisoAlNegocio::PARA_APROBAR : AvisoAlNegocio::REPROGRAMADO_POR_CLIENTE);
+        }
 
         return $turno;
     }

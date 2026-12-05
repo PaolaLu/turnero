@@ -46,4 +46,10 @@ class ReservaRechazada extends RuntimeException
     {
         return new self('Elegí un día, horario o profesional distinto al que ya tiene.');
     }
+
+    /** Sprint 5, HU5: el cliente ya no puede cambiar este turno (plazo o cantidad de cambios). */
+    public static function clienteNoPuedeReprogramar(): self
+    {
+        return new self('Este turno ya no se puede cambiar desde acá. Comunicate con el negocio.');
+    }
 }

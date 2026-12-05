@@ -23,7 +23,10 @@ class AvisoAlNegocio extends AvisoDelNegocio
     /** El cliente canceló su turno. */
     public const CANCELADO_POR_CLIENTE = 'cancelado_por_cliente';
 
-    public const TIPOS = [self::NUEVO, self::PARA_APROBAR, self::CANCELADO_POR_CLIENTE];
+    /** El cliente cambió el día u hora de su turno (Sprint 5, HU5). */
+    public const REPROGRAMADO_POR_CLIENTE = 'reprogramado_por_cliente';
+
+    public const TIPOS = [self::NUEVO, self::PARA_APROBAR, self::CANCELADO_POR_CLIENTE, self::REPROGRAMADO_POR_CLIENTE];
 
     public function __construct(public Turno $turno, public string $tipo)
     {
@@ -46,14 +49,18 @@ class AvisoAlNegocio extends AvisoDelNegocio
             self::PARA_APROBAR => $notifiable->isAdmin()
                 ? ["Turno para aprobar: {$cuando}", "{$cliente->name} pidió un turno. Aprobalo o rechazalo desde la Agenda.", 'Aprobar o rechazar']
                 : ["Turno para aprobar: {$cuando}", "{$cliente->name} pidió un turno con vos. El administrador lo tiene que aprobar.", 'Ver en la Agenda'],
+            self::REPROGRAMADO_POR_CLIENTE => ["Turno cambiado por el cliente: ahora es el {$cuando}", "{$cliente->name} cambió el día u hora de su turno.", 'Ver en la Agenda'],
             self::CANCELADO_POR_CLIENTE => ["Turno cancelado por el cliente: {$cuando}", "{$cliente->name} canceló su turno. El horario quedó libre.", 'Ver en la Agenda'],
         };
 
         $mensaje = $this->mensaje($notifiable)->subject($asunto)->line($intro)
             ->line('**Servicio:** '.$turno->servicio->nombre)
             ->line('**Con:** '.$turno->profesional->nombre())
-            ->line('**Cuándo:** '.$cuando)
-            ->line('**Cliente:** '.$cliente->name.' · '.($cliente->telefono ?: $cliente->email));
+            ->line('**Cuándo:** '.$cuando);
+        if ($turno->cuandoAnteriorTexto() && $turno->reprogramado_por === Turno::CANCELADO_POR_CLIENTE) {
+            $mensaje->line('**Antes era:** '.$turno->cuandoAnteriorTexto());
+        }
+        $mensaje->line('**Cliente:** '.$cliente->name.' · '.($cliente->telefono ?: $cliente->email));
 
         // Las respuestas van al cliente, no al negocio (que es quien recibe este email).
         $mensaje->replyTo = [[$cliente->email, $cliente->name]];

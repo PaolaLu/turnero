@@ -34,6 +34,8 @@ class ReglasReserva extends Component
 
     public string $avisos_negocio = Negocio::AVISAR_AMBOS;
 
+    public int $reprogramaciones_cliente = 2;
+
     public function mount(): void
     {
         $this->fill(Negocio::actual()->only(Negocio::REGLAS));
@@ -52,6 +54,7 @@ class ReglasReserva extends Component
             'turnos_futuros_maximo' => ['required', 'integer', Rule::in(array_keys(Negocio::OPCIONES_TURNOS_FUTUROS))],
             'horas_recordatorio' => ['required', 'integer', Rule::in(array_keys(Negocio::OPCIONES_RECORDATORIO))],
             'avisos_negocio' => ['required', Rule::in(array_keys(Negocio::OPCIONES_AVISOS_NEGOCIO))],
+            'reprogramaciones_cliente' => ['required', 'integer', Rule::in(array_keys(Negocio::OPCIONES_REPROGRAMACIONES))],
         ];
     }
 

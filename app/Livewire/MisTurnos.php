@@ -2,8 +2,12 @@
 
 namespace App\Livewire;
 
+use App\Exceptions\ReservaRechazada;
 use App\Models\Negocio;
 use App\Models\Turno;
+use App\Services\Disponibilidad;
+use App\Services\ReservaDeTurnos;
+use Carbon\CarbonImmutable;
 use Livewire\Component;
 
 /**
@@ -18,6 +22,114 @@ class MisTurnos extends Component
 
     /** Aviso después de cancelar o si no se pudo. */
     public ?string $aviso = null;
+
+    /** Cambiar día u hora (Sprint 5, HU5): turno que se está cambiando, día y hora elegidos. */
+    public ?int $cambiandoId = null;
+
+    public string $nuevaFecha = '';
+
+    public string $nuevaHora = '';
+
+    public ?string $errorCambio = null;
+
+    public function abrirCambio(int $id): void
+    {
+        $turno = auth()->user()->turnos()->find($id);
+
+        if (! $turno?->clientePuedeReprogramar(Negocio::actual())) {
+            $this->aviso = 'Ese turno ya no se puede cambiar desde acá. Comunicate con el negocio.';
+
+            return;
+        }
+
+        $this->cambiandoId = $turno->id;
+        $this->nuevaFecha = $turno->inicio->toDateString();
+        $this->nuevaHora = '';
+        $this->errorCambio = null;
+        $this->aviso = null;
+    }
+
+    public function cerrarCambio(): void
+    {
+        $this->reset('cambiandoId', 'nuevaFecha', 'nuevaHora', 'errorCambio');
+    }
+
+    public function updatedNuevaFecha(): void
+    {
+        $this->nuevaHora = '';
+    }
+
+    public function elegirHora(string $hora): void
+    {
+        $this->nuevaHora = $hora;
+        $this->errorCambio = null;
+    }
+
+    public function confirmarCambio(ReservaDeTurnos $reservas): void
+    {
+        // Siempre dentro de los turnos del cliente.
+        $turno = $this->cambiandoId ? auth()->user()->turnos()->find($this->cambiandoId) : null;
+
+        if (! $turno || $this->nuevaHora === '') {
+            $this->errorCambio = 'Elegí el día y la hora.';
+
+            return;
+        }
+
+        try {
+            $inicio = CarbonImmutable::createFromFormat('!Y-m-d H:i', $this->nuevaFecha.' '.$this->nuevaHora);
+            $turno = $reservas->reprogramar($turno, $turno->profesional, $inicio, Turno::CANCELADO_POR_CLIENTE);
+        } catch (ReservaRechazada $e) {
+            $this->errorCambio = $e->getMessage();
+            $this->nuevaHora = '';
+
+            return;
+        } catch (\Throwable) {
+            $this->errorCambio = 'Fecha u hora inválida.';
+
+            return;
+        }
+
+        $this->cerrarCambio();
+        $this->aviso = $turno->estaPendiente()
+            ? 'Pediste cambiar tu turno al '.$turno->cuandoTexto().'. El negocio lo tiene que confirmar.'
+            : 'Listo, tu turno ahora es el '.$turno->cuandoTexto().'. Te mandamos un email.';
+    }
+
+    /** Horarios libres para el turno que se está cambiando (mismo profesional, sin contar su propio horario). */
+    private function datosCambio(): ?array
+    {
+        $turno = $this->cambiandoId ? auth()->user()->turnos()->with('servicio', 'profesional')->find($this->cambiandoId) : null;
+
+        if (! $turno) {
+            return null;
+        }
+
+        $disponibilidad = (new Disponibilidad)->sinContar($turno);
+        $servicio = app(ReservaDeTurnos::class)->servicioConDuracionDe($turno);
+
+        try {
+            $fecha = CarbonImmutable::createFromFormat('!Y-m-d', $this->nuevaFecha);
+        } catch (\Throwable) {
+            $fecha = null;
+        }
+
+        // Respeta el plazo: el turno nuevo también tiene que ser después de "ahora + plazo para cancelar".
+        $limite = now()->addHours(Negocio::actual()->horas_para_cancelar);
+
+        $horas = $fecha
+            ? $disponibilidad->horariosLibres($servicio, $turno->profesional, $fecha)
+                ->reject(fn ($h) => $h->equalTo($turno->inicio) || $h->lte($limite))
+                ->map->format('H:i')->values()
+            : collect();
+
+        return [
+            'turno' => $turno,
+            'horas' => $horas,
+            'primerDia' => $disponibilidad->primerDia()->toDateString(),
+            'ultimoDia' => $disponibilidad->ultimoDia()->toDateString(),
+        ];
+    }
 
     public function cancelar(int $id): void
     {
@@ -40,6 +152,7 @@ class MisTurnos extends Component
 
         return view('livewire.mis-turnos', [
             'negocio' => Negocio::actual(),
+            'cambio' => $this->datosCambio(),
             'proximos' => (clone $turnos)->activos()->where('fin', '>', now())->orderBy('inicio')->get(),
             'anteriores' => (clone $turnos)
                 ->where(fn ($q) => $q->where('estado', Turno::CANCELADO)->orWhere('fin', '<=', now()))
