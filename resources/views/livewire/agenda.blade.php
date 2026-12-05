@@ -65,6 +65,22 @@
             @endif
         </div>
 
+        {{-- Cierres del negocio y ausencias de este día (Sprint 5) --}}
+        @if ($bloqueos->isNotEmpty())
+            <ul class="rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-900 space-y-1">
+                @foreach ($bloqueos as $bloqueo)
+                    <li wire:key="bloqueo-{{ $bloqueo->id }}">
+                        @if ($bloqueo->profesional_id)
+                            <span class="font-semibold">{{ $esAdmin ? $bloqueo->profesional->nombre().' no atiende' : 'No atendés' }}</span>
+                        @else
+                            <span class="font-semibold">Negocio cerrado</span>
+                        @endif
+                        {{ $bloqueo->horarioTexto() }}@if ($bloqueo->motivo): {{ $bloqueo->motivo }}@endif
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+
         {{-- Turnos del día --}}
         @forelse ($turnos as $turno)
             @php [$estadoTexto, $estadoClase] = $estados[$turno->estado]; @endphp
@@ -74,6 +90,9 @@
                     <span class="shrink-0 rounded-full px-2 py-1 text-xs font-medium {{ $estadoClase }}">{{ $estadoTexto }}</span>
                 </div>
                 <p class="text-sm text-gray-800">{{ $turno->servicio->nombre }}@if ($esAdmin) · con {{ $turno->profesional->nombre() }}@endif</p>
+                @if ($turno->cuandoAnteriorTexto() && ! $turno->estaCancelado())
+                    <p class="text-xs text-indigo-700">Reprogramado. Antes era el {{ $turno->cuandoAnteriorTexto() }}.</p>
+                @endif
                 <p class="text-sm text-gray-600">
                     {{ $turno->cliente->name }} ·
                     @if ($turno->cliente->telefono)
@@ -97,10 +116,17 @@
                         @if ($turno->estaPendiente())
                             <button type="button" wire:click="aprobar({{ $turno->id }})" class="text-sm font-semibold text-green-700 hover:text-green-900">Aprobar</button>
                             <button type="button" wire:click="rechazar({{ $turno->id }})" wire:confirm="¿Rechazar el turno de {{ $turno->cliente->name }}?" class="text-sm font-semibold text-red-600 hover:text-red-800">Rechazar</button>
-                        @else
-                            <button type="button" wire:click="cancelar({{ $turno->id }})" wire:confirm="¿Cancelar el turno de {{ $turno->cliente->name }} a las {{ $turno->inicio->format('H:i') }}?" class="text-sm font-medium text-red-600 hover:text-red-800">Cancelar turno</button>
                         @endif
+                        @if ($turno->sePuedeReprogramar() && $reprogramandoId !== $turno->id)
+                            <button type="button" wire:click="abrirReprogramar({{ $turno->id }})" class="text-sm font-semibold text-indigo-600 hover:text-indigo-800">Reprogramar</button>
+                        @endif
+                        @unless ($turno->estaPendiente())
+                            <button type="button" wire:click="cancelar({{ $turno->id }})" wire:confirm="¿Cancelar el turno de {{ $turno->cliente->name }} a las {{ $turno->inicio->format('H:i') }}?" class="text-sm font-medium text-red-600 hover:text-red-800">Cancelar turno</button>
+                        @endunless
                     </div>
+                    @if ($reprogramar && $reprogramandoId === $turno->id)
+                        @include('livewire.partials.reprogramar-turno', $reprogramar)
+                    @endif
                 @endif
             </article>
         @empty

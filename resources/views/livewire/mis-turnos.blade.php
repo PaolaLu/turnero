@@ -16,6 +16,9 @@
                     <div class="min-w-0">
                         <p class="font-semibold text-gray-900">{{ $turno->cuandoTexto() }}</p>
                         <p class="text-sm text-gray-600">{{ $turno->servicio->nombre }} con {{ $turno->profesional->nombre() }}</p>
+                        @if ($turno->cuandoAnteriorTexto())
+                            <p class="text-xs text-indigo-700">Cambió de horario. Antes era el {{ $turno->cuandoAnteriorTexto() }}.</p>
+                        @endif
                         @if ($turno->precioTexto())
                             <p class="text-sm text-gray-600">{{ $turno->precioTexto() }}</p>
                         @endif
@@ -27,13 +30,25 @@
                     @endif
                 </div>
 
-                @if ($turno->clientePuedeCancelar($negocio))
-                    <button type="button" wire:click="cancelar({{ $turno->id }})"
-                            wire:confirm="¿Seguro que querés cancelar el turno del {{ $turno->cuandoTexto() }}?"
-                            class="text-sm font-medium text-red-600 hover:text-red-800">Cancelar turno</button>
+                @if ($turno->clientePuedeReprogramar($negocio) || $turno->clientePuedeCancelar($negocio))
+                    <div class="flex flex-wrap gap-x-4 gap-y-1">
+                        {{-- Sprint 5, HU5: cambiar día u hora, con el mismo profesional --}}
+                        @if ($turno->clientePuedeReprogramar($negocio) && $cambiandoId !== $turno->id)
+                            <button type="button" wire:click="abrirCambio({{ $turno->id }})"
+                                    class="text-sm font-semibold text-indigo-600 hover:text-indigo-800">Cambiar día u hora</button>
+                        @endif
+                        @if ($turno->clientePuedeCancelar($negocio))
+                            <button type="button" wire:click="cancelar({{ $turno->id }})"
+                                    wire:confirm="¿Seguro que querés cancelar el turno del {{ $turno->cuandoTexto() }}?"
+                                    class="text-sm font-medium text-red-600 hover:text-red-800">Cancelar turno</button>
+                        @endif
+                    </div>
+                    @if ($cambio && $cambiandoId === $turno->id)
+                        @include('livewire.partials.cambiar-mi-turno', $cambio)
+                    @endif
                 @else
                     <p class="text-xs text-gray-500">
-                        Para cancelar, comunicate con el negocio
+                        Para cancelar o cambiar el turno, comunicate con el negocio
                         @if ($negocio->telefono)
                             al <a href="tel:{{ preg_replace('/[^0-9+]/', '', $negocio->telefono) }}" class="text-indigo-600 hover:underline">{{ $negocio->telefono }}</a>
                         @endif
@@ -47,7 +62,7 @@
         @endforelse
 
         @if ($proximos->isNotEmpty() && $negocio->cliente_puede_cancelar)
-            <p class="text-xs text-gray-500">Podés cancelar hasta {{ $negocio->horas_para_cancelar }} {{ $negocio->horas_para_cancelar === 1 ? 'hora' : 'horas' }} antes del turno.</p>
+            <p class="text-xs text-gray-500">Podés {{ $negocio->reprogramaciones_cliente > 0 ? 'cancelar o cambiar el turno' : 'cancelar' }} hasta {{ $negocio->horas_para_cancelar }} {{ $negocio->horas_para_cancelar === 1 ? 'hora' : 'horas' }} antes del turno.</p>
         @endif
     </section>
 

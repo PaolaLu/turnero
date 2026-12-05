@@ -88,6 +88,94 @@ class ReservaDeTurnos
         return $turno;
     }
 
+    /**
+     * Reprograma un turno (Sprint 5, HU4): cambia el mismo turno de día, hora y/o profesional.
+     *
+     * - Se usa la duración guardada en el turno (por si después cambió la del servicio).
+     * - Su propio horario no lo bloquea (se puede correr un rato).
+     * - Si lo cambia el negocio queda confirmado; si lo cambia el cliente sigue la regla de confirmación.
+     * - Se vuelve a mandar el recordatorio para el horario nuevo.
+     * - El cliente recibe el email "Tu turno cambió" con el horario anterior y el nuevo.
+     *
+     * @param  string  $por  Turno::CANCELADO_POR_NEGOCIO o Turno::CANCELADO_POR_CLIENTE (quién lo cambia)
+     *
+     * @throws ReservaRechazada
+     */
+    public function reprogramar(Turno $turno, Profesional $profesional, CarbonInterface $inicio, string $por): Turno
+    {
+        $negocio = Negocio::actual();
+        $inicio = CarbonImmutable::instance($inicio);
+
+        DB::transaction(function () use ($negocio, $turno, $profesional, $inicio, $por) {
+            // Bloqueo del turno y de los profesionales (el de antes y el nuevo), como al reservar.
+            $turno = Turno::whereKey($turno->id)->lockForUpdate()->firstOrFail();
+            Profesional::whereKey([$turno->profesional_id, $profesional->id])->lockForUpdate()->get();
+
+            if (! $turno->sePuedeReprogramar()) {
+                throw ReservaRechazada::noSePuedeReprogramar();
+            }
+
+            // El cliente: dentro del plazo y de la cantidad de cambios (regla del negocio), y con el mismo profesional.
+            $porCliente = $por === Turno::CANCELADO_POR_CLIENTE;
+            if ($porCliente && (! $turno->clientePuedeReprogramar($negocio) || $profesional->id !== $turno->profesional_id)) {
+                throw ReservaRechazada::clienteNoPuedeReprogramar();
+            }
+
+            if ($turno->profesional_id === $profesional->id && $turno->inicio->equalTo($inicio)) {
+                throw ReservaRechazada::mismoHorario();
+            }
+
+            $servicio = $this->servicioConDuracionDe($turno);
+            $disponibilidad = (new Disponibilidad($negocio))->sinContar($turno);
+
+            if (! $disponibilidad->profesionalesPara($servicio)->contains('id', $profesional->id)) {
+                throw ReservaRechazada::servicioNoDisponible();
+            }
+
+            if (! $disponibilidad->estaLibre($servicio, $profesional, $inicio)) {
+                throw ReservaRechazada::horarioOcupado();
+            }
+
+            $estado = $por === Turno::CANCELADO_POR_CLIENTE && $negocio->confirmacionManual()
+                ? Turno::PENDIENTE
+                : Turno::CONFIRMADO;
+
+            $turno->update([
+                'profesional_id' => $profesional->id,
+                'inicio_anterior' => $turno->inicio,
+                'inicio' => $inicio,
+                'fin' => $inicio->addMinutes($turno->duracion_minutos),
+                'estado' => $estado,
+                'reprogramado_por' => $por,
+                'reprogramado_at' => now(),
+                'recordatorio_enviado_at' => null,
+                'reprogramaciones_cliente' => $turno->reprogramaciones_cliente + ($porCliente ? 1 : 0),
+            ]);
+        });
+
+        $turno->refresh();
+        $turno->avisarAlCliente(TurnoActualizado::REPROGRAMADO);
+
+        // HU5: si lo cambió el cliente, el negocio se entera (según la regla de avisos).
+        if ($por === Turno::CANCELADO_POR_CLIENTE) {
+            $turno->avisarAlNegocio($turno->estaPendiente() ? AvisoAlNegocio::PARA_APROBAR : AvisoAlNegocio::REPROGRAMADO_POR_CLIENTE);
+        }
+
+        return $turno;
+    }
+
+    /**
+     * El servicio del turno con la duración que tenía al reservar.
+     * Es una copia en memoria: no se guarda.
+     */
+    public function servicioConDuracionDe(Turno $turno): Servicio
+    {
+        $servicio = clone $turno->servicio;
+        $servicio->duracion_minutos = $turno->duracion_minutos;
+
+        return $servicio;
+    }
+
     /** Regla "Turnos futuros por cliente" (0 = sin límite). */
     private function controlarTope(Negocio $negocio, User $cliente): void
     {

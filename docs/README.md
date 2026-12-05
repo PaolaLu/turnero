@@ -39,3 +39,6 @@ Una decisión aceptada no se borra: si cambia, se escribe una nueva que la reemp
 | [0016](decisiones/0016-telefono-del-cliente.md) | Teléfono del cliente y contacto rápido desde la Agenda | Aceptada |
 | [0017](decisiones/0017-emails-por-cola-y-cron.md) | Emails por cola en la base de datos, procesada por cron | Aceptada |
 | [0018](decisiones/0018-recordatorios-y-avisos-al-negocio.md) | Emails al cliente, recordatorio y avisos al negocio | Aceptada |
+| [0019](decisiones/0019-feriados-cierres-y-ausencias.md) | Feriados, cierres y ausencias en una sola tabla de bloqueos | Aceptada |
+| [0020](decisiones/0020-turnos-afectados-por-un-cierre.md) | Turnos ya reservados que caen en un cierre o ausencia | Aceptada |
+| [0021](decisiones/0021-reprogramar-turnos.md) | Reprogramar turnos (negocio y cliente) | Aceptada |

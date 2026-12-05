@@ -4,6 +4,8 @@
     // Vidriera: solo lo activo, y solo servicios que hace algún profesional activo.
     // De los profesionales se muestra nombre y descripción, nunca el email.
     $servicios = \App\Models\Servicio::ofrecidos()->ordenados()->get();
+    // Feriados y cierres del negocio de los próximos 30 días (Sprint 5, HU1). Las ausencias de un profesional no se muestran.
+    $cierres = \App\Models\Bloqueo::delNegocio()->entreDias(today(), today()->addDays(30))->ordenados()->get();
     $profesionales = \App\Models\Profesional::activos()->with('user:id,name')->get()->sortBy(fn ($p) => mb_strtolower($p->user->name))->values();
 @endphp
 {{--
@@ -108,6 +110,20 @@
                                                 <p class="text-sm text-gray-600">{{ $profesional->descripcion }}</p>
                                             @endif
                                         </div>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </section>
+                    @endif
+
+                    {{-- Próximos feriados y cierres (se cargan en "Feriados y cierres") --}}
+                    @if ($cierres->isNotEmpty())
+                        <section class="mt-8 max-w-2xl mx-auto text-left bg-amber-50 border border-amber-200 rounded-lg p-4">
+                            <h2 class="font-semibold mb-2 text-amber-900">Días y horarios en que no atendemos</h2>
+                            <ul class="text-sm space-y-1 text-amber-900">
+                                @foreach ($cierres as $cierre)
+                                    <li>
+                                        <span class="font-medium">{{ $cierre->cuandoTexto() }}</span>@if ($cierre->motivo): {{ $cierre->motivo }}@endif
                                     </li>
                                 @endforeach
                             </ul>

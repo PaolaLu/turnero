@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\Role;
 use App\Notifications\AvisoAlNegocio;
 use App\Notifications\TurnoActualizado;
+use Carbon\CarbonImmutable;
 use Database\Factories\TurnoFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -44,6 +45,8 @@ class Turno extends Model
     protected $fillable = [
         'cliente_id', 'profesional_id', 'servicio_id', 'inicio', 'fin',
         'duracion_minutos', 'precio', 'estado', 'cancelado_por', 'cancelado_at', 'recordatorio_enviado_at',
+        'inicio_anterior', 'reprogramado_por', 'reprogramado_at', // Sprint 5, HU4
+        'reprogramaciones_cliente', // Sprint 5, HU5
     ];
 
     protected function casts(): array
@@ -53,7 +56,10 @@ class Turno extends Model
             'fin' => 'immutable_datetime',
             'cancelado_at' => 'immutable_datetime',
             'recordatorio_enviado_at' => 'immutable_datetime',
+            'inicio_anterior' => 'immutable_datetime',
+            'reprogramado_at' => 'immutable_datetime',
             'duracion_minutos' => 'integer',
+            'reprogramaciones_cliente' => 'integer',
             'precio' => 'decimal:2',
         ];
     }
@@ -103,7 +109,26 @@ class Turno extends Model
     /** Día y hora legibles: "Lunes 7/12 a las 10:00". */
     public function cuandoTexto(): string
     {
-        return HorarioAtencion::DIAS[$this->inicio->dayOfWeekIso].' '.$this->inicio->format('j/n').' a las '.$this->inicio->format('H:i');
+        return self::textoDe($this->inicio);
+    }
+
+    /** Día y hora que tenía antes de reprogramarse (null si nunca se reprogramó). Sprint 5, HU4. */
+    public function cuandoAnteriorTexto(): ?string
+    {
+        return $this->inicio_anterior ? self::textoDe($this->inicio_anterior) : null;
+    }
+
+    /** ¿Se puede reprogramar? Tiene que estar pendiente o confirmado y no haber empezado. */
+    public function sePuedeReprogramar(): bool
+    {
+        return in_array($this->estado, self::OCUPAN_HORARIO, true) && $this->inicio->gt(now());
+    }
+
+    private static function textoDe(\DateTimeInterface $momento): string
+    {
+        $momento = CarbonImmutable::instance($momento);
+
+        return HorarioAtencion::DIAS[$momento->dayOfWeekIso].' '.$momento->format('j/n').' a las '.$momento->format('H:i');
     }
 
     /**
@@ -115,6 +140,30 @@ class Turno extends Model
         return in_array($this->estado, self::OCUPAN_HORARIO, true)
             && $negocio->cliente_puede_cancelar
             && $this->inicio->gt(now()->addHours($negocio->horas_para_cancelar));
+    }
+
+    /**
+     * Cuántos cambios de día u hora le quedan al cliente para este turno (Sprint 5, HU5).
+     * null = sin límite.
+     */
+    public function cambiosQueLeQuedan(Negocio $negocio): ?int
+    {
+        if ($negocio->reprogramaciones_cliente === Negocio::REPROGRAMACIONES_SIN_LIMITE) {
+            return null;
+        }
+
+        return max(0, $negocio->reprogramaciones_cliente - $this->reprogramaciones_cliente);
+    }
+
+    /**
+     * ¿El cliente puede cambiar él mismo el día u hora? (regla "Reprogramación por el cliente")
+     * Mismo plazo que para cancelar y le tienen que quedar cambios.
+     */
+    public function clientePuedeReprogramar(Negocio $negocio): bool
+    {
+        return $this->sePuedeReprogramar()
+            && $this->inicio->gt(now()->addHours($negocio->horas_para_cancelar))
+            && $this->cambiosQueLeQuedan($negocio) !== 0;
     }
 
     /** El admin aprueba un turno pendiente (confirmación manual). Avisa al cliente por email. */

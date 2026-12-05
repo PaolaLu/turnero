@@ -28,6 +28,9 @@
                         <x-nav-link :href="route('agenda')" :active="request()->routeIs('agenda')">
                             Agenda
                         </x-nav-link>
+                        <x-nav-link :href="route('ausencias')" :active="request()->routeIs('ausencias')">
+                            Ausencias
+                        </x-nav-link>
                     @endif
                     @if (Auth::user()->isAdmin())
                         <x-nav-link :href="route('admin.negocio')" :active="request()->routeIs('admin.negocio')">
@@ -38,6 +41,9 @@
                         </x-nav-link>
                         <x-nav-link :href="route('admin.profesionales')" :active="request()->routeIs('admin.profesionales')">
                             Profesionales
+                        </x-nav-link>
+                        <x-nav-link :href="route('admin.feriados')" :active="request()->routeIs('admin.feriados')">
+                            Feriados y cierres
                         </x-nav-link>
                     @endif
                 </div>
@@ -107,6 +113,9 @@
                 <x-responsive-nav-link :href="route('agenda')" :active="request()->routeIs('agenda')">
                     Agenda
                 </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('ausencias')" :active="request()->routeIs('ausencias')">
+                    Ausencias
+                </x-responsive-nav-link>
             @endif
             @if (Auth::user()->isAdmin())
                 <x-responsive-nav-link :href="route('admin.negocio')" :active="request()->routeIs('admin.negocio')">
@@ -117,6 +126,9 @@
                 </x-responsive-nav-link>
                 <x-responsive-nav-link :href="route('admin.profesionales')" :active="request()->routeIs('admin.profesionales')">
                     Profesionales
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('admin.feriados')" :active="request()->routeIs('admin.feriados')">
+                    Feriados y cierres
                 </x-responsive-nav-link>
             @endif
         </div>

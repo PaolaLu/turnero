@@ -25,6 +25,7 @@ class Negocio extends Model
         'horas_para_cancelar', 'eleccion_profesional', 'confirmacion', 'turnos_futuros_maximo',
         'horas_recordatorio', // Sprint 4, HU4
         'avisos_negocio', // Sprint 4, HU5
+        'reprogramaciones_cliente', // Sprint 5, HU5
     ];
 
     /**
@@ -42,6 +43,7 @@ class Negocio extends Model
         'turnos_futuros_maximo' => 3,
         'horas_recordatorio' => 24,
         'avisos_negocio' => self::AVISAR_AMBOS,
+        'reprogramaciones_cliente' => 2,
     ];
 
     /*
@@ -60,6 +62,17 @@ class Negocio extends Model
 
     /** Recordatorio por email al cliente (Sprint 4, HU4). 0 = no mandar. */
     public const OPCIONES_RECORDATORIO = [0 => 'No mandar', 2 => '2 horas antes', 12 => '12 horas antes', 24 => '24 horas antes', 48 => '48 horas antes'];
+
+    /** Cuántas veces el cliente puede cambiar el día u hora de cada turno (Sprint 5, HU5). */
+    public const REPROGRAMACIONES_SIN_LIMITE = 255;
+
+    public const OPCIONES_REPROGRAMACIONES = [
+        0 => 'No puede (solo el negocio)',
+        1 => '1 vez por turno',
+        2 => '2 veces por turno',
+        3 => '3 veces por turno',
+        self::REPROGRAMACIONES_SIN_LIMITE => 'Sin límite',
+    ];
 
     /** A quién del negocio se le avisa por email de turnos nuevos y cancelaciones (Sprint 4, HU5). */
     public const AVISAR_NADIE = 'nadie';
