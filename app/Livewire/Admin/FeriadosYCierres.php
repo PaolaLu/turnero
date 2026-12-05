@@ -35,6 +35,7 @@ class FeriadosYCierres extends Component
             // Solo los que no terminaron: los pasados ya no cambian nada.
             'cierres' => Bloqueo::delNegocio()->vigentes()->ordenados()->get(),
             'hoy' => CarbonImmutable::today()->toDateString(),
+            'puedeCancelar' => $this->puedeCancelarTurnos(),
         ]);
     }
 }

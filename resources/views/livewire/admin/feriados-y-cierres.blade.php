@@ -14,6 +14,10 @@
        x-show="visible" x-transition style="display: none"
        class="text-sm text-green-700">Cierre guardado.</p>
 
+    @if ($aviso)
+        <p class="rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-900" role="status">{{ $aviso }}</p>
+    @endif
+
     @if ($mostrarFormulario)
         <form wire:submit="guardar" class="bg-white shadow sm:rounded-lg p-4 sm:p-6 space-y-4">
             <h3 class="text-lg font-medium text-gray-900">{{ $editandoId ? 'Editar cierre' : 'Nuevo cierre' }}</h3>
@@ -43,6 +47,7 @@
                     <div class="flex-1 min-w-0">
                         <p class="font-medium text-gray-900">{{ $cierre->cuandoTexto() }}</p>
                         <p class="text-sm text-gray-600">{{ $cierre->motivo ?: 'Sin motivo' }}</p>
+                        @include('livewire.partials.turnos-afectados', ['bloqueo' => $cierre, 'afectados' => $cierre->turnosAfectados()])
                     </div>
                     <div class="flex flex-col sm:flex-row items-end sm:items-center gap-2 text-sm">
                         <button type="button" wire:click="editar({{ $cierre->id }})"

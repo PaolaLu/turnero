@@ -3,6 +3,7 @@
 namespace App\Livewire\Concerns;
 
 use App\Models\Bloqueo;
+use App\Models\Turno;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -32,11 +33,20 @@ trait EditaBloqueos
 
     public ?string $motivo = null;
 
+    /** Mensaje para mostrar arriba de la lista (turnos afectados, cancelaciones). */
+    public ?string $aviso = null;
+
     /** Bloqueos que esta pantalla puede ver, editar y eliminar. */
     abstract protected function bloqueosEditables(): Builder;
 
     /** profesional_id que se guarda (null = todo el negocio). */
     abstract protected function profesionalParaGuardar(): ?int;
+
+    /** ¿Puede cancelar turnos afectados? Solo el admin (el profesional no cambia turnos). */
+    protected function puedeCancelarTurnos(): bool
+    {
+        return auth()->user()->isAdmin();
+    }
 
     /** Reglas extra de la pantalla (por ejemplo, elegir profesional). */
     protected function reglasExtra(): array
@@ -54,6 +64,7 @@ trait EditaBloqueos
     public function nuevo(): void
     {
         $this->limpiarFormulario();
+        $this->aviso = null;
 
         $manana = CarbonImmutable::tomorrow();
         $this->fechaDesde = $manana->toDateString();
@@ -162,13 +173,25 @@ trait EditaBloqueos
         ];
 
         if ($this->editandoId) {
-            $this->bloqueosEditables()->findOrFail($this->editandoId)->update($datos);
+            $bloqueo = $this->bloqueosEditables()->findOrFail($this->editandoId);
+            $bloqueo->update($datos);
         } else {
-            Bloqueo::create($datos);
+            $bloqueo = Bloqueo::create($datos);
         }
 
         $this->limpiarFormulario();
         $this->dispatch('bloqueo-guardado');
+
+        // HU3: si ya había turnos reservados en ese horario, se avisa (no se cancelan solos).
+        $afectados = $bloqueo->turnosAfectados()->count();
+        if ($afectados > 0) {
+            $this->aviso = ($afectados === 1 ? 'Ojo: hay 1 turno reservado' : "Ojo: hay {$afectados} turnos reservados")
+                .' en ese horario. '.($this->puedeCancelarTurnos()
+                    ? ($afectados === 1 ? 'Revisalo abajo y cancelalo si hace falta: el cliente recibe un email.'
+                        : 'Revisalos abajo y cancelalos si hace falta: cada cliente recibe un email.')
+                    : ($afectados === 1 ? 'Avisale al negocio para que lo cancele o lo reprograme.'
+                        : 'Avisale al negocio para que los cancele o los reprograme.'));
+        }
     }
 
     public function eliminar(int $id): void
@@ -178,6 +201,43 @@ trait EditaBloqueos
         if ($this->editandoId === $id) {
             $this->limpiarFormulario();
         }
+    }
+
+    /**
+     * HU3: cancela un turno que cae en un bloqueo de esta pantalla y le manda el email al cliente.
+     * Solo el admin, y solo turnos que de verdad están afectados (no cualquier turno por id).
+     */
+    public function cancelarTurnoAfectado(int $bloqueoId, int $turnoId): void
+    {
+        $turno = $this->afectadosDe($bloqueoId)->firstWhere('id', $turnoId);
+
+        if ($turno) {
+            $turno->cancelar(Turno::CANCELADO_POR_NEGOCIO);
+            $this->aviso = 'Turno cancelado. Le avisamos al cliente por email.';
+        }
+    }
+
+    /** HU3: cancela todos los turnos afectados por un bloqueo y avisa a cada cliente. */
+    public function cancelarTodosLosAfectados(int $bloqueoId): void
+    {
+        $turnos = $this->afectadosDe($bloqueoId);
+        $turnos->each->cancelar(Turno::CANCELADO_POR_NEGOCIO);
+
+        if ($turnos->isNotEmpty()) {
+            $this->aviso = $turnos->count() === 1
+                ? 'Turno cancelado. Le avisamos al cliente por email.'
+                : "{$turnos->count()} turnos cancelados. Les avisamos a los clientes por email.";
+        }
+    }
+
+    /** Turnos afectados por un bloqueo de esta pantalla (vacío si no puede cancelar). */
+    private function afectadosDe(int $bloqueoId)
+    {
+        if (! $this->puedeCancelarTurnos()) {
+            return collect();
+        }
+
+        return $this->bloqueosEditables()->findOrFail($bloqueoId)->turnosAfectados();
     }
 
     protected function limpiarFormulario(): void

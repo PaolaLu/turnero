@@ -73,6 +73,7 @@ class Ausencias extends Component
                 ? Profesional::activos()->with('user')->get()->sortBy(fn ($p) => mb_strtolower($p->nombre()))->values()
                 : collect(),
             'hoy' => CarbonImmutable::today()->toDateString(),
+            'puedeCancelar' => $this->puedeCancelarTurnos(),
         ]);
     }
 }

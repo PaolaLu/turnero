@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -121,6 +122,25 @@ class Bloqueo extends Model
         return $this->esPorHoras()
             ? 'de '.substr($this->hora_desde, 0, 5).' a '.substr($this->hora_hasta, 0, 5)
             : 'todo el día';
+    }
+
+    /**
+     * Turnos ya reservados (pendientes o confirmados, que todavía no empezaron) que caen en este bloqueo
+     * (Sprint 5, HU3). Un cierre del negocio afecta a todos; una ausencia, solo a ese profesional.
+     * No se cancelan solos: el admin decide con "Cancelar y avisar".
+     *
+     * @return Collection<int, Turno>
+     */
+    public function turnosAfectados(): Collection
+    {
+        return Turno::query()
+            ->activos()
+            ->futuros()
+            ->seSuperponenCon($this->inicio(), $this->fin())
+            ->when($this->profesional_id, fn ($q) => $q->where('profesional_id', $this->profesional_id))
+            ->with('cliente', 'servicio', 'profesional.user')
+            ->orderBy('inicio')
+            ->get();
     }
 
     /** Texto corto para listas y para la vidriera: "Jueves 25/12", "Del 2/1 al 15/1", "Lunes 7/12 de 14:00 a 18:00". */
