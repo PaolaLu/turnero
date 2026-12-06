@@ -7,6 +7,10 @@
 
 return [
 
+    // Sprint 6, HU2: el instalador web (/instalar) lo pone en true al terminar.
+    // Mientras sea false (y no haya un admin en la base), todas las páginas llevan a /instalar.
+    'instalado' => (bool) env('TURNERO_INSTALADO', false),
+
     // Datos del primer administrador, usados por AdminSeeder al instalar.
     'admin' => [
         'name' => env('ADMIN_NAME', 'Administrador'),

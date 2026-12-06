@@ -1,3 +1,8 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Alpine: oculta elementos con x-cloak hasta que Alpine arranca (Sprint 6, instalador). */
+[x-cloak] {
+    display: none !important;
+}

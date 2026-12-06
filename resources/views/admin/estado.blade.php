@@ -6,6 +6,30 @@
     {{-- Sprint 6, HU1: revisión de la instalación (lo mismo que "php artisan turnero:estado"). --}}
     <div class="py-6 sm:py-12">
         <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+            {{-- Sprint 6, HU2: versión nueva subida con cambios en la base --}}
+            @if ($actualizacionesPendientes > 0)
+                <div class="p-4 rounded-lg border bg-indigo-50 border-indigo-200 text-indigo-900">
+                    <p class="font-medium">Hay una actualización para aplicar.</p>
+                    <p class="text-sm mt-1">Se subió una versión nueva del sistema. Antes de aplicarla, hacé una copia de la base (hPanel &gt; Bases de datos &gt; phpMyAdmin &gt; Exportar).</p>
+                    <form method="POST" action="{{ route('admin.estado.actualizar') }}" class="mt-3">
+                        @csrf
+                        <x-primary-button>Aplicar actualización</x-primary-button>
+                    </form>
+                </div>
+            @endif
+
+            @if (session('status') === 'actualizacion-aplicada')
+                <div class="p-4 rounded-lg border bg-green-50 border-green-200 text-green-800">
+                    <p class="font-medium">Actualización aplicada.</p>
+                </div>
+            @endif
+
+            @error('actualizacion')
+                <div class="p-4 rounded-lg border bg-red-50 border-red-200 text-red-800">
+                    <p class="font-medium">{{ $message }}</p>
+                </div>
+            @enderror
+
             <div @class([
                 'p-4 rounded-lg border',
                 'bg-green-50 border-green-200 text-green-800' => $todoBien,

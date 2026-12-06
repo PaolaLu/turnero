@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use Illuminate\Database\Migrations\Migrator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -77,6 +76,26 @@ class EstadoDelSistema
             $this->cron(),
             $this->cola(),
         ];
+    }
+
+    /**
+     * Lo mínimo para poder instalar (lo muestra el instalador web antes del formulario).
+     *
+     * @return list<array{nombre: string, estado: string, detalle: string, ayuda: ?string}>
+     */
+    public function requisitosDeInstalacion(): array
+    {
+        return [$this->php(), $this->extensiones(), $this->carpetasEscribibles(), $this->archivoEnv(), $this->estilos()];
+    }
+
+    private function archivoEnv(): array
+    {
+        $env = app(Instalador::class)->env();
+
+        return $env->sePuedeEscribir()
+            ? $this->chequeo('Archivo de configuración (.env)', self::OK, 'Se puede escribir.')
+            : $this->chequeo('Archivo de configuración (.env)', self::ERROR, 'No se puede escribir.',
+                'En el Administrador de archivos de hPanel, darle permisos 644 al archivo .env (y 755 a su carpeta).');
     }
 
     /** true si ningún chequeo dio error (los avisos no cuentan). */
@@ -164,23 +183,19 @@ class EstadoDelSistema
 
         $conexion = $this->chequeo('Base de datos', self::OK, 'Conectada ('.DB::connection()->getDatabaseName().').');
 
-        /** @var Migrator $migrator */
         $migrator = app('migrator');
         if (! $migrator->repositoryExists()) {
             return [$conexion, $this->chequeo('Tablas de la base', self::ERROR, 'La base está vacía.',
                 'Falta instalar: correr "php artisan migrate --force".')];
         }
 
-        $pendientes = count(array_diff(
-            array_keys($migrator->getMigrationFiles(array_merge([database_path('migrations')], $migrator->paths()))),
-            $migrator->getRepository()->getRan(),
-        ));
+        $pendientes = app(Instalador::class)->actualizacionesPendientes();
 
         return [$conexion, $pendientes === 0
             ? $this->chequeo('Tablas de la base', self::OK, 'Al día.')
             : $this->chequeo('Tablas de la base', self::ERROR,
                 $pendientes === 1 ? 'Hay 1 actualización pendiente.' : "Hay {$pendientes} actualizaciones pendientes.",
-                'Correr "php artisan migrate --force".')];
+                'Tocá "Aplicar actualización" (abajo) o corré "php artisan migrate --force".')];
     }
 
     private function carpetasEscribibles(): array

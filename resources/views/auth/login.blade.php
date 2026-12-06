@@ -2,13 +2,21 @@
     <!-- Session Status -->
     <x-auth-session-status class="mb-4" :status="session('status')" />
 
+    {{-- Sprint 6, HU2: recién terminado el instalador web --}}
+    @if (request()->boolean('instalado'))
+        <div class="mb-4 p-3 rounded-md bg-green-50 border border-green-200 text-sm text-green-800">
+            <p class="font-medium">¡Listo, el sistema quedó instalado!</p>
+            <p>Entrá con el email y la contraseña que elegiste. Después completá "Mi negocio" y revisá "Estado del sistema".</p>
+        </div>
+    @endif
+
     <form method="POST" action="{{ route('login') }}">
         @csrf
 
         <!-- Email Address -->
         <div>
             <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autofocus autocomplete="username" />
+            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email', request()->query('email'))" required autofocus autocomplete="username" />
             <x-input-error :messages="$errors->get('email')" class="mt-2" />
         </div>
 

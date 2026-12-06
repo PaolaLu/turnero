@@ -1,9 +1,15 @@
 <?php
 
 use App\Http\Middleware\EnsureUserHasRole;
+use App\Http\Middleware\RedirigirAlInstalador;
+use App\Support\ArchivoEnv;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+
+// Sprint 6, HU2: en un servidor recién subido no hay .env. Se crea desde
+// .env.produccion.example con una clave nueva, para que abra el instalador web (/instalar).
+ArchivoEnv::crearSiFalta(dirname(__DIR__));
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -16,6 +22,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
         ]);
+
+        // Mientras el sistema no está instalado, todas las páginas llevan a /instalar.
+        $middleware->web(append: [RedirigirAlInstalador::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
