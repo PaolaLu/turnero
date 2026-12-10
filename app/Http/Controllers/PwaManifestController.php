@@ -28,7 +28,7 @@ class PwaManifestController extends Controller
             'scope' => '/',
             'display' => 'standalone',
             'orientation' => 'portrait',
-            'theme_color' => config('turnero.pwa.theme_color'),
+            'theme_color' => $negocio->colorHex(), // Sprint 7, HU1: color de marca
             'background_color' => config('turnero.pwa.background_color'),
             // Rutas relativas: el navegador las resuelve contra el mismo dominio y
             // protocolo del manifest, así no hay problemas de http/https detrás de un proxy.

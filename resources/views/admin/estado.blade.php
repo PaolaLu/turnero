@@ -8,7 +8,7 @@
         <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
             {{-- Sprint 6, HU2: versión nueva subida con cambios en la base --}}
             @if ($actualizacionesPendientes > 0)
-                <div class="p-4 rounded-lg border bg-indigo-50 border-indigo-200 text-indigo-900">
+                <div class="p-4 rounded-lg border bg-marca-50 border-marca-200 text-marca-900">
                     <p class="font-medium">Hay una actualización para aplicar.</p>
                     <p class="text-sm mt-1">Se subió una versión nueva del sistema. Antes de aplicarla, hacé una copia de la base (hPanel &gt; Bases de datos &gt; phpMyAdmin &gt; Exportar).</p>
                     <form method="POST" action="{{ route('admin.estado.actualizar') }}" class="mt-3">

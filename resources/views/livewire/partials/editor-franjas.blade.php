@@ -9,10 +9,10 @@
                     <div wire:key="franja-{{ $dia }}-{{ $i }}">
                         <div class="flex items-center gap-2">
                             <input type="time" wire:model="horarios.{{ $dia }}.{{ $i }}.apertura" aria-label="Apertura {{ $nombreDia }} {{ $i + 1 }}"
-                                   class="min-w-0 flex-1 sm:flex-none rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                   class="min-w-0 flex-1 sm:flex-none rounded-md border-gray-300 shadow-sm focus:border-marca-500 focus:ring-marca-500">
                             <span class="text-gray-500">a</span>
                             <input type="time" wire:model="horarios.{{ $dia }}.{{ $i }}.cierre" aria-label="Cierre {{ $nombreDia }} {{ $i + 1 }}"
-                                   class="min-w-0 flex-1 sm:flex-none rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                   class="min-w-0 flex-1 sm:flex-none rounded-md border-gray-300 shadow-sm focus:border-marca-500 focus:ring-marca-500">
                             <button type="button" wire:click="quitarFranja({{ $dia }}, {{ $i }})"
                                     class="shrink-0 p-2 text-gray-400 hover:text-red-600" title="Quitar franja" aria-label="Quitar franja">
                                 <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M4.3 4.3a1 1 0 011.4 0L10 8.6l4.3-4.3a1 1 0 111.4 1.4L11.4 10l4.3 4.3a1 1 0 01-1.4 1.4L10 11.4l-4.3 4.3a1 1 0 01-1.4-1.4L8.6 10 4.3 5.7a1 1 0 010-1.4z" clip-rule="evenodd"/></svg>
@@ -27,7 +27,7 @@
                 <x-input-error :messages="$errors->get('horarios.'.$dia)" />
 
                 <button type="button" wire:click="agregarFranja({{ $dia }})"
-                        class="text-sm font-medium text-indigo-600 hover:text-indigo-800">
+                        class="text-sm font-medium text-marca-600 hover:text-marca-800">
                     + Agregar franja
                 </button>
             </div>

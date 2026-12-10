@@ -6,3 +6,21 @@
 [x-cloak] {
     display: none !important;
 }
+
+/*
+ * Color de marca por defecto (índigo), por si una página no trae el del negocio
+ * (Sprint 7, HU1). partials/head.blade.php lo reemplaza por el color elegido en "Mi negocio".
+ * Los valores salen de App\Support\ColoresDeMarca.
+ */
+:root {
+    --marca-50: 238 242 255;
+    --marca-100: 224 231 255;
+    --marca-200: 199 210 254;
+    --marca-300: 165 180 252;
+    --marca-400: 129 140 248;
+    --marca-500: 99 102 241;
+    --marca-600: 79 70 229;
+    --marca-700: 67 56 202;
+    --marca-800: 55 48 163;
+    --marca-900: 49 46 129;
+}

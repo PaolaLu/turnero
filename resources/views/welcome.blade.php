@@ -22,25 +22,32 @@
             <header class="bg-white border-b border-gray-200">
                 <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
                     <a href="{{ route('inicio') }}" class="flex items-center gap-2">
-                        <x-application-logo class="h-8 w-8 text-indigo-600" />
+                        <x-application-logo class="h-8 w-8 text-marca-600" />
                         <span class="font-semibold">{{ $negocio->nombre }}</span>
                     </a>
 
                     @auth
-                        <a href="{{ route('dashboard') }}" class="text-sm font-medium text-indigo-600 hover:text-indigo-800">
+                        <a href="{{ route('dashboard') }}" class="text-sm font-medium text-marca-600 hover:text-marca-800">
                             {{ __('Dashboard') }}
                         </a>
                     @else
-                        <a href="{{ route('login') }}" class="text-sm font-medium text-indigo-600 hover:text-indigo-800">
+                        <a href="{{ route('login') }}" class="text-sm font-medium text-marca-600 hover:text-marca-800">
                             {{ __('Log in') }}
                         </a>
                     @endauth
                 </div>
             </header>
 
+            {{-- Foto de portada (Sprint 7, HU1). En el paso 2 la vidriera se rediseña alrededor de ella. --}}
+            @if ($negocio->portadaUrl())
+                <div class="h-40 sm:h-64 w-full overflow-hidden bg-marca-700">
+                    <img src="{{ $negocio->portadaUrl() }}" alt="Foto de {{ $negocio->nombre }}" class="h-full w-full object-cover">
+                </div>
+            @endif
+
             <main class="flex-1 flex items-center">
                 <div class="w-full max-w-5xl mx-auto px-4 sm:px-6 py-12 sm:py-20 text-center">
-                    <x-application-logo class="mx-auto h-20 w-20 text-indigo-600" />
+                    <x-application-logo class="mx-auto h-20 w-20 text-marca-600" />
 
                     <h1 class="mt-6 text-3xl sm:text-5xl font-bold tracking-tight">
                         Reservá tu turno online
@@ -53,18 +60,18 @@
                         {{-- "Reservar turno" para visitantes y clientes (al visitante lo lleva a ingresar o crear cuenta) --}}
                         @if (! auth()->check() || auth()->user()->isCliente())
                             <a href="{{ route('reservar') }}"
-                               class="inline-flex justify-center items-center px-6 py-3 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+                               class="inline-flex justify-center items-center px-6 py-3 rounded-lg bg-marca-600 text-white font-semibold hover:bg-marca-700 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2">
                                 Reservar turno
                             </a>
                         @endif
                         @auth
                             <a href="{{ route('dashboard') }}"
-                               class="inline-flex justify-center items-center px-6 py-3 rounded-lg bg-white text-gray-800 font-semibold border border-gray-300 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+                               class="inline-flex justify-center items-center px-6 py-3 rounded-lg bg-white text-gray-800 font-semibold border border-gray-300 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2">
                                 Ir a mi cuenta
                             </a>
                         @else
                             <a href="{{ route('login') }}"
-                               class="inline-flex justify-center items-center px-6 py-3 rounded-lg bg-white text-gray-800 font-semibold border border-gray-300 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+                               class="inline-flex justify-center items-center px-6 py-3 rounded-lg bg-white text-gray-800 font-semibold border border-gray-300 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-marca-500 focus:ring-offset-2">
                                 Ya tengo cuenta
                             </a>
                         @endauth
@@ -101,7 +108,7 @@
                                 @foreach ($profesionales as $profesional)
                                     <li class="bg-white rounded-lg shadow-sm p-4 flex items-center gap-3">
                                         {{-- Inicial del nombre como avatar (todavía no hay fotos) --}}
-                                        <span class="h-10 w-10 shrink-0 rounded-full bg-indigo-100 text-indigo-700 font-semibold flex items-center justify-center" aria-hidden="true">
+                                        <span class="h-10 w-10 shrink-0 rounded-full bg-marca-100 text-marca-700 font-semibold flex items-center justify-center" aria-hidden="true">
                                             {{ mb_strtoupper(mb_substr($profesional->user->name, 0, 1)) }}
                                         </span>
                                         <div class="min-w-0">
@@ -154,10 +161,10 @@
                                     <p class="text-gray-700">{{ $negocio->direccion }}</p>
                                 @endif
                                 @if ($negocio->telefono)
-                                    <p><a href="tel:{{ preg_replace('/[^0-9+]/', '', $negocio->telefono) }}" class="text-indigo-600 hover:underline">{{ $negocio->telefono }}</a></p>
+                                    <p><a href="tel:{{ preg_replace('/[^0-9+]/', '', $negocio->telefono) }}" class="text-marca-600 hover:underline">{{ $negocio->telefono }}</a></p>
                                 @endif
                                 @if ($negocio->email)
-                                    <p><a href="mailto:{{ $negocio->email }}" class="text-indigo-600 hover:underline">{{ $negocio->email }}</a></p>
+                                    <p><a href="mailto:{{ $negocio->email }}" class="text-marca-600 hover:underline">{{ $negocio->email }}</a></p>
                                 @endif
                             </section>
                         @endif

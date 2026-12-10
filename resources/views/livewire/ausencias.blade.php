@@ -31,7 +31,7 @@
                 <div>
                     <x-input-label for="profesionalId" value="Profesional *" />
                     <select id="profesionalId" wire:model="profesionalId" required
-                            class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm">
+                            class="mt-1 block w-full border-gray-300 focus:border-marca-500 focus:ring-marca-500 rounded-md shadow-sm">
                         <option value="">Elegí quién no atiende</option>
                         @foreach ($profesionales as $p)
                             <option value="{{ $p->id }}">{{ $p->nombre() }}</option>
@@ -64,7 +64,7 @@
                 <li wire:key="ausencia-{{ $ausencia->id }}" class="p-4 flex items-start gap-3">
                     <div class="flex-1 min-w-0">
                         @if ($esAdmin)
-                            <p class="text-sm font-semibold text-indigo-700">{{ $ausencia->profesional->nombre() }}</p>
+                            <p class="text-sm font-semibold text-marca-700">{{ $ausencia->profesional->nombre() }}</p>
                         @endif
                         <p class="font-medium text-gray-900">{{ $ausencia->cuandoTexto() }}</p>
                         <p class="text-sm text-gray-600">{{ $ausencia->motivo ?: 'Sin motivo' }}</p>
@@ -72,7 +72,7 @@
                     </div>
                     <div class="flex flex-col sm:flex-row items-end sm:items-center gap-2 text-sm">
                         <button type="button" wire:click="editar({{ $ausencia->id }})"
-                                class="font-medium text-indigo-600 hover:text-indigo-800">Editar</button>
+                                class="font-medium text-marca-600 hover:text-marca-800">Editar</button>
                         <button type="button" wire:click="eliminar({{ $ausencia->id }})"
                                 wire:confirm="¿Eliminar la ausencia del {{ $ausencia->cuandoTexto() }}? Ese horario se vuelve a poder reservar."
                                 class="font-medium text-gray-500 hover:text-red-600">Eliminar</button>

@@ -4,6 +4,6 @@
         El enlace para crear tu contraseña ya no es válido. Pedile al negocio que te reenvíe la invitación.
     </p>
     <div class="mt-4">
-        <a href="{{ route('inicio') }}" class="text-sm text-indigo-600 hover:text-indigo-800">Ir al inicio</a>
+        <a href="{{ route('inicio') }}" class="text-sm text-marca-600 hover:text-marca-800">Ir al inicio</a>
     </div>
 </x-guest-layout>

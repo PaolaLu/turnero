@@ -1,16 +1,11 @@
 {{-- Agenda por día (Sprint 3, HU5). Mobile-first: una tarjeta por turno. --}}
 @php
-    $estados = [
-        \App\Models\Turno::CONFIRMADO => ['Confirmado', 'bg-green-100 text-green-800'],
-        \App\Models\Turno::PENDIENTE => ['Falta aprobar', 'bg-amber-100 text-amber-800'],
-        \App\Models\Turno::CANCELADO => ['Cancelado', 'bg-gray-100 text-gray-600'],
-    ];
     $diaTexto = fn ($d) => \App\Models\HorarioAtencion::DIAS[$d->dayOfWeekIso].' '.$d->format('j/n');
 @endphp
 
 <div class="space-y-6">
     @if ($aviso)
-        <p class="rounded-lg bg-indigo-50 border border-indigo-200 p-3 text-sm text-indigo-800" role="status">{{ $aviso }}</p>
+        <p class="rounded-lg bg-marca-50 border border-marca-200 p-3 text-sm text-marca-800" role="status">{{ $aviso }}</p>
     @endif
 
     {{-- Pendientes de aprobar (solo admin, si hay) --}}
@@ -22,8 +17,8 @@
                     <p class="font-semibold text-gray-900">{{ $turno->cuandoTexto() }}</p>
                     <p class="text-sm text-gray-700">{{ $turno->servicio->nombre }} con {{ $turno->profesional->nombre() }} · {{ $turno->cliente->name }}</p>
                     <div class="flex gap-4">
-                        <button type="button" wire:click="aprobar({{ $turno->id }})" class="text-sm font-semibold text-green-700 hover:text-green-900">Aprobar</button>
-                        <button type="button" wire:click="rechazar({{ $turno->id }})" wire:confirm="¿Rechazar el turno de {{ $turno->cliente->name }}?" class="text-sm font-semibold text-red-600 hover:text-red-800">Rechazar</button>
+                        <button type="button" wire:click="aprobar({{ $turno->id }})" class="inline-flex items-center gap-1 text-sm font-semibold text-green-700 hover:text-green-900"><x-icono nombre="check-circle" class="h-4 w-4" /> Aprobar</button>
+                        <button type="button" wire:click="rechazar({{ $turno->id }})" wire:confirm="¿Rechazar el turno de {{ $turno->cliente->name }}?" class="inline-flex items-center gap-1 text-sm font-semibold text-red-600 hover:text-red-800"><x-icono nombre="x-circle" class="h-4 w-4" /> Rechazar</button>
                     </div>
                 </article>
             @endforeach
@@ -37,9 +32,9 @@
             <div class="text-center">
                 <p class="text-lg font-semibold text-gray-900">{{ $diaTexto($dia) }}</p>
                 @if ($esHoy)
-                    <p class="text-xs text-indigo-600 font-medium">Hoy</p>
+                    <p class="text-xs text-marca-600 font-medium">Hoy</p>
                 @else
-                    <button type="button" wire:click="hoy" class="text-xs text-indigo-600 hover:text-indigo-800 font-medium">Ir a hoy</button>
+                    <button type="button" wire:click="hoy" class="text-xs text-marca-600 hover:text-marca-800 font-medium">Ir a hoy</button>
                 @endif
             </div>
             <button type="button" wire:click="diaSiguiente" class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-700 hover:bg-gray-50" aria-label="Día siguiente">&rarr;</button>
@@ -49,13 +44,13 @@
             <div>
                 <x-input-label for="fecha" value="Ir a la fecha" />
                 <input type="date" id="fecha" value="{{ $dia->toDateString() }}" wire:change="irA($event.target.value)"
-                       class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm">
+                       class="mt-1 block w-full border-gray-300 focus:border-marca-500 focus:ring-marca-500 rounded-md shadow-sm">
             </div>
             @if ($esAdmin)
                 <div>
                     <x-input-label for="profesionalId" value="Profesional" />
                     <select id="profesionalId" wire:model.live="profesionalId"
-                            class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm">
+                            class="mt-1 block w-full border-gray-300 focus:border-marca-500 focus:ring-marca-500 rounded-md shadow-sm">
                         <option value="">Todos</option>
                         @foreach ($profesionales as $p)
                             <option value="{{ $p->id }}">{{ $p->nombre() }}</option>
@@ -83,45 +78,44 @@
 
         {{-- Turnos del día --}}
         @forelse ($turnos as $turno)
-            @php [$estadoTexto, $estadoClase] = $estados[$turno->estado]; @endphp
             <article wire:key="turno-{{ $turno->id }}" @class(['bg-white shadow sm:rounded-lg p-4 space-y-1', 'opacity-60' => $turno->estaCancelado()])>
                 <div class="flex items-start justify-between gap-4">
                     <p class="font-semibold text-gray-900">{{ $turno->inicio->format('H:i') }} a {{ $turno->fin->format('H:i') }}</p>
-                    <span class="shrink-0 rounded-full px-2 py-1 text-xs font-medium {{ $estadoClase }}">{{ $estadoTexto }}</span>
+                    <x-estado-turno :turno="$turno" />
                 </div>
                 <p class="text-sm text-gray-800">{{ $turno->servicio->nombre }}@if ($esAdmin) · con {{ $turno->profesional->nombre() }}@endif</p>
                 @if ($turno->cuandoAnteriorTexto() && ! $turno->estaCancelado())
-                    <p class="text-xs text-indigo-700">Reprogramado. Antes era el {{ $turno->cuandoAnteriorTexto() }}.</p>
+                    <p class="text-xs text-marca-700">Reprogramado. Antes era el {{ $turno->cuandoAnteriorTexto() }}.</p>
                 @endif
                 <p class="text-sm text-gray-600">
                     {{ $turno->cliente->name }} ·
                     @if ($turno->cliente->telefono)
                         {{ $turno->cliente->telefono }}
                     @else
-                        <a href="mailto:{{ $turno->cliente->email }}" class="text-indigo-600 hover:underline break-all">{{ $turno->cliente->email }}</a>
+                        <a href="mailto:{{ $turno->cliente->email }}" class="text-marca-600 hover:underline break-all">{{ $turno->cliente->email }}</a>
                     @endif
                 </p>
                 @if ($turno->cliente->telefono)
                     {{-- Contacto rápido (Sprint 4, HU1): llamar o abrir WhatsApp, sin costo ni API --}}
                     <div class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-                        <a href="tel:{{ $turno->cliente->telefonoParaLlamar() }}" class="font-medium text-indigo-600 hover:text-indigo-800">Llamar</a>
-                        <a href="{{ $turno->cliente->whatsappUrl() }}" target="_blank" rel="noopener" class="font-medium text-green-700 hover:text-green-900">WhatsApp</a>
-                        <a href="mailto:{{ $turno->cliente->email }}" class="font-medium text-gray-600 hover:text-gray-800">Email</a>
+                        <a href="tel:{{ $turno->cliente->telefonoParaLlamar() }}" class="inline-flex items-center gap-1 font-medium text-marca-600 hover:text-marca-800"><x-icono nombre="phone" class="h-4 w-4" /> Llamar</a>
+                        <a href="{{ $turno->cliente->whatsappUrl() }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 font-medium text-green-700 hover:text-green-900"><x-icono nombre="chat-bubble-left-right" class="h-4 w-4" /> WhatsApp</a>
+                        <a href="mailto:{{ $turno->cliente->email }}" class="inline-flex items-center gap-1 font-medium text-gray-600 hover:text-gray-800"><x-icono nombre="envelope" class="h-4 w-4" /> Email</a>
                     </div>
                 @endif
                 @if ($turno->estaCancelado())
                     <p class="text-xs text-gray-500">Cancelado por {{ $turno->cancelado_por === \App\Models\Turno::CANCELADO_POR_CLIENTE ? 'el cliente' : 'el negocio' }}.</p>
                 @elseif ($esAdmin)
-                    <div class="flex gap-4 pt-1">
+                    <div class="flex flex-wrap gap-x-4 gap-y-1 pt-1">
                         @if ($turno->estaPendiente())
-                            <button type="button" wire:click="aprobar({{ $turno->id }})" class="text-sm font-semibold text-green-700 hover:text-green-900">Aprobar</button>
-                            <button type="button" wire:click="rechazar({{ $turno->id }})" wire:confirm="¿Rechazar el turno de {{ $turno->cliente->name }}?" class="text-sm font-semibold text-red-600 hover:text-red-800">Rechazar</button>
+                            <button type="button" wire:click="aprobar({{ $turno->id }})" class="inline-flex items-center gap-1 text-sm font-semibold text-green-700 hover:text-green-900"><x-icono nombre="check-circle" class="h-4 w-4" /> Aprobar</button>
+                            <button type="button" wire:click="rechazar({{ $turno->id }})" wire:confirm="¿Rechazar el turno de {{ $turno->cliente->name }}?" class="inline-flex items-center gap-1 text-sm font-semibold text-red-600 hover:text-red-800"><x-icono nombre="x-circle" class="h-4 w-4" /> Rechazar</button>
                         @endif
                         @if ($turno->sePuedeReprogramar() && $reprogramandoId !== $turno->id)
-                            <button type="button" wire:click="abrirReprogramar({{ $turno->id }})" class="text-sm font-semibold text-indigo-600 hover:text-indigo-800">Reprogramar</button>
+                            <button type="button" wire:click="abrirReprogramar({{ $turno->id }})" class="inline-flex items-center gap-1 text-sm font-semibold text-marca-600 hover:text-marca-800"><x-icono nombre="arrow-path" class="h-4 w-4" /> Reprogramar</button>
                         @endif
                         @unless ($turno->estaPendiente())
-                            <button type="button" wire:click="cancelar({{ $turno->id }})" wire:confirm="¿Cancelar el turno de {{ $turno->cliente->name }} a las {{ $turno->inicio->format('H:i') }}?" class="text-sm font-medium text-red-600 hover:text-red-800">Cancelar turno</button>
+                            <button type="button" wire:click="cancelar({{ $turno->id }})" wire:confirm="¿Cancelar el turno de {{ $turno->cliente->name }} a las {{ $turno->inicio->format('H:i') }}?" class="inline-flex items-center gap-1 text-sm font-medium text-red-600 hover:text-red-800"><x-icono nombre="x-circle" class="h-4 w-4" /> Cancelar turno</button>
                         @endunless
                     </div>
                     @if ($reprogramar && $reprogramandoId === $turno->id)

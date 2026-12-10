@@ -68,11 +68,11 @@
                     {{-- Subir / bajar --}}
                     <div class="flex flex-col">
                         <button type="button" wire:click="subir({{ $servicio->id }})" @disabled($loop->first)
-                                class="p-1 text-gray-400 hover:text-indigo-600 disabled:opacity-30" title="Subir" aria-label="Subir {{ $servicio->nombre }}">
+                                class="p-1 text-gray-400 hover:text-marca-600 disabled:opacity-30" title="Subir" aria-label="Subir {{ $servicio->nombre }}">
                             <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 5a1 1 0 01.7.3l5 5a1 1 0 01-1.4 1.4L10 7.4l-4.3 4.3a1 1 0 01-1.4-1.4l5-5A1 1 0 0110 5z" clip-rule="evenodd"/></svg>
                         </button>
                         <button type="button" wire:click="bajar({{ $servicio->id }})" @disabled($loop->last)
-                                class="p-1 text-gray-400 hover:text-indigo-600 disabled:opacity-30" title="Bajar" aria-label="Bajar {{ $servicio->nombre }}">
+                                class="p-1 text-gray-400 hover:text-marca-600 disabled:opacity-30" title="Bajar" aria-label="Bajar {{ $servicio->nombre }}">
                             <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 15a1 1 0 01-.7-.3l-5-5a1 1 0 011.4-1.4l4.3 4.3 4.3-4.3a1 1 0 011.4 1.4l-5 5a1 1 0 01-.7.3z" clip-rule="evenodd"/></svg>
                         </button>
                     </div>
@@ -103,7 +103,7 @@
 
                     <div class="flex flex-col sm:flex-row items-end sm:items-center gap-2 text-sm">
                         <button type="button" wire:click="editar({{ $servicio->id }})"
-                                class="font-medium text-indigo-600 hover:text-indigo-800">Editar</button>
+                                class="font-medium text-marca-600 hover:text-marca-800">Editar</button>
                         <button type="button" wire:click="alternarActivo({{ $servicio->id }})"
                                 class="font-medium {{ $servicio->activo ? 'text-gray-500 hover:text-red-600' : 'text-green-700 hover:text-green-900' }}">
                             {{ $servicio->activo ? 'Desactivar' : 'Activar' }}

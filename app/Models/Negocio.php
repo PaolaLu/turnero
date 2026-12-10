@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\ColoresDeMarca;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 
@@ -19,6 +20,7 @@ class Negocio extends Model
 
     protected $fillable = [
         'nombre', 'descripcion', 'telefono', 'email', 'direccion',
+        'color', // Sprint 7, HU1
         ...self::REGLAS,
     ];
 
@@ -36,6 +38,7 @@ class Negocio extends Model
      * Así un negocio todavía no guardado ya tiene reglas válidas.
      */
     protected $attributes = [
+        'color' => ColoresDeMarca::POR_DEFECTO, // Sprint 7, HU1
         'intervalo_minutos' => 15,
         'anticipacion_minima_horas' => 2,
         'dias_maximos' => 30,
@@ -175,5 +178,29 @@ class Negocio extends Model
     public function logoUrl(): ?string
     {
         return $this->logo_path ? '/uploads/'.ltrim($this->logo_path, '/') : null;
+    }
+
+    /** URL pública de la foto de portada (Sprint 7, HU1), o null si no hay. */
+    public function portadaUrl(): ?string
+    {
+        return $this->portada_path ? '/uploads/'.ltrim($this->portada_path, '/') : null;
+    }
+
+    /** Clave del color de marca, siempre válida (si la guardada no existe, la de por defecto). */
+    public function colorMarca(): string
+    {
+        return ColoresDeMarca::existe($this->color) ? $this->color : ColoresDeMarca::POR_DEFECTO;
+    }
+
+    /** Variables CSS del color de marca, para el <head> de todas las páginas. */
+    public function variablesCssMarca(): string
+    {
+        return ColoresDeMarca::variablesCss($this->colorMarca());
+    }
+
+    /** Color principal en #rrggbb (barra del navegador en el celular y PWA). */
+    public function colorHex(): string
+    {
+        return ColoresDeMarca::hex($this->colorMarca());
     }
 }

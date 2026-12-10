@@ -6,7 +6,7 @@
                 <!-- Logo -->
                 <div class="shrink-0 flex items-center">
                     <a href="{{ route('dashboard') }}" class="flex items-center gap-2">
-                        <x-application-logo class="block h-8 w-8 text-indigo-600" />
+                        <x-application-logo class="block h-8 w-8 text-marca-600" />
                         <span class="font-semibold text-gray-800 truncate max-w-[10rem] sm:max-w-none">{{ \App\Models\Negocio::actual()->nombre }}</span>
                     </a>
                 </div>
@@ -103,37 +103,37 @@
     <!-- Responsive Navigation Menu -->
     <div :class="{'block': open, 'hidden': ! open}" class="hidden sm:hidden">
         <div class="pt-2 pb-3 space-y-1">
-            <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
-                {{ __('Dashboard') }}
-            </x-responsive-nav-link>
-            @if (Auth::user()->isCliente())
-                <x-responsive-nav-link :href="route('reservar')" :active="request()->routeIs('reservar')">
-                    Reservar turno
+            <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')" class="flex items-center gap-2">
+                    <x-icono nombre="home" /> {{ __('Dashboard') }}
                 </x-responsive-nav-link>
-                <x-responsive-nav-link :href="route('mis-turnos')" :active="request()->routeIs('mis-turnos')">
-                    Mis turnos
+            @if (Auth::user()->isCliente())
+                <x-responsive-nav-link :href="route('reservar')" :active="request()->routeIs('reservar')" class="flex items-center gap-2">
+                    <x-icono nombre="plus-circle" /> Reservar turno
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('mis-turnos')" :active="request()->routeIs('mis-turnos')" class="flex items-center gap-2">
+                    <x-icono nombre="clipboard-document-list" /> Mis turnos
                 </x-responsive-nav-link>
             @endif
             @if (Auth::user()->isAdmin() || Auth::user()->isProfesional())
-                <x-responsive-nav-link :href="route('agenda')" :active="request()->routeIs('agenda')">
-                    Agenda
+                <x-responsive-nav-link :href="route('agenda')" :active="request()->routeIs('agenda')" class="flex items-center gap-2">
+                    <x-icono nombre="calendar-days" /> Agenda
                 </x-responsive-nav-link>
-                <x-responsive-nav-link :href="route('ausencias')" :active="request()->routeIs('ausencias')">
-                    Ausencias
+                <x-responsive-nav-link :href="route('ausencias')" :active="request()->routeIs('ausencias')" class="flex items-center gap-2">
+                    <x-icono nombre="user-minus" /> Ausencias
                 </x-responsive-nav-link>
             @endif
             @if (Auth::user()->isAdmin())
-                <x-responsive-nav-link :href="route('admin.negocio')" :active="request()->routeIs('admin.negocio')">
-                    Mi negocio
+                <x-responsive-nav-link :href="route('admin.negocio')" :active="request()->routeIs('admin.negocio')" class="flex items-center gap-2">
+                    <x-icono nombre="building-storefront" /> Mi negocio
                 </x-responsive-nav-link>
-                <x-responsive-nav-link :href="route('admin.servicios')" :active="request()->routeIs('admin.servicios')">
-                    Servicios
+                <x-responsive-nav-link :href="route('admin.servicios')" :active="request()->routeIs('admin.servicios')" class="flex items-center gap-2">
+                    <x-icono nombre="tag" /> Servicios
                 </x-responsive-nav-link>
-                <x-responsive-nav-link :href="route('admin.profesionales')" :active="request()->routeIs('admin.profesionales')">
-                    Profesionales
+                <x-responsive-nav-link :href="route('admin.profesionales')" :active="request()->routeIs('admin.profesionales')" class="flex items-center gap-2">
+                    <x-icono nombre="user-group" /> Profesionales
                 </x-responsive-nav-link>
-                <x-responsive-nav-link :href="route('admin.feriados')" :active="request()->routeIs('admin.feriados')">
-                    Feriados y cierres
+                <x-responsive-nav-link :href="route('admin.feriados')" :active="request()->routeIs('admin.feriados')" class="flex items-center gap-2">
+                    <x-icono nombre="flag" /> Feriados y cierres
                 </x-responsive-nav-link>
             @endif
         </div>
@@ -146,13 +146,13 @@
             </div>
 
             <div class="mt-3 space-y-1">
-                <x-responsive-nav-link :href="route('profile.edit')">
-                    {{ __('Profile') }}
+                <x-responsive-nav-link :href="route('profile.edit')" class="flex items-center gap-2">
+                    <x-icono nombre="user-circle" /> {{ __('Profile') }}
                 </x-responsive-nav-link>
                 @if (Auth::user()->isAdmin())
-                    <x-responsive-nav-link :href="route('admin.estado')" :active="request()->routeIs('admin.estado')">
-                        Estado del sistema
-                    </x-responsive-nav-link>
+                    <x-responsive-nav-link :href="route('admin.estado')" :active="request()->routeIs('admin.estado')" class="flex items-center gap-2">
+                    <x-icono nombre="cog-6-tooth" /> Estado del sistema
+                </x-responsive-nav-link>
                 @endif
 
                 <!-- Authentication -->

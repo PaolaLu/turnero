@@ -3,13 +3,13 @@
     Recibe: $turno, $horas ("H:i" libres), $primerDia y $ultimoDia; usa $negocio de la vista.
 --}}
 @php $quedan = $turno->cambiosQueLeQuedan($negocio); @endphp
-<div class="rounded-md border border-indigo-200 bg-indigo-50 p-3 space-y-3">
-    <p class="text-sm font-semibold text-indigo-900">Elegí el nuevo día y hora con {{ $turno->profesional->nombre() }}</p>
+<div class="rounded-md border border-marca-200 bg-marca-50 p-3 space-y-3">
+    <p class="text-sm font-semibold text-marca-900">Elegí el nuevo día y hora con {{ $turno->profesional->nombre() }}</p>
 
     <div>
         <x-input-label for="nuevaFecha" value="Día" />
         <input type="date" id="nuevaFecha" wire:model.live="nuevaFecha" min="{{ $primerDia }}" max="{{ $ultimoDia }}"
-               class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm">
+               class="mt-1 block w-full border-gray-300 focus:border-marca-500 focus:ring-marca-500 rounded-md shadow-sm">
     </div>
 
     <div>
@@ -22,8 +22,8 @@
                     <button type="button" wire:key="mi-hora-{{ $hora }}" wire:click="elegirHora('{{ $hora }}')"
                             @class([
                                 'rounded-md border px-2 py-2 text-sm font-medium',
-                                'border-indigo-600 bg-indigo-600 text-white' => $nuevaHora === $hora,
-                                'border-gray-300 bg-white text-gray-800 hover:border-indigo-400' => $nuevaHora !== $hora,
+                                'border-marca-600 bg-marca-600 text-white' => $nuevaHora === $hora,
+                                'border-gray-300 bg-white text-gray-800 hover:border-marca-400' => $nuevaHora !== $hora,
                             ])>{{ $hora }}</button>
                 @endforeach
             </div>

@@ -7,7 +7,7 @@
         <div class="min-h-screen flex flex-col sm:justify-center items-center pt-6 sm:pt-0 bg-gray-100">
             <div>
                 <a href="{{ route('inicio') }}" class="flex flex-col items-center gap-2">
-                    <x-application-logo class="w-16 h-16 text-indigo-600" />
+                    <x-application-logo class="w-16 h-16 text-marca-600" />
                     <span class="text-lg font-semibold text-gray-800">{{ \App\Models\Negocio::actual()->nombre }}</span>
                 </a>
             </div>

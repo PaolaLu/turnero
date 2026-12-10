@@ -51,7 +51,7 @@
                     </div>
                     <div class="flex flex-col sm:flex-row items-end sm:items-center gap-2 text-sm">
                         <button type="button" wire:click="editar({{ $cierre->id }})"
-                                class="font-medium text-indigo-600 hover:text-indigo-800">Editar</button>
+                                class="font-medium text-marca-600 hover:text-marca-800">Editar</button>
                         <button type="button" wire:click="eliminar({{ $cierre->id }})"
                                 wire:confirm="¿Eliminar el cierre del {{ $cierre->cuandoTexto() }}? Ese horario se vuelve a poder reservar."
                                 class="font-medium text-gray-500 hover:text-red-600">Eliminar</button>
