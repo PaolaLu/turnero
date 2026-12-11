@@ -203,4 +203,15 @@ class Negocio extends Model
     {
         return ColoresDeMarca::hex($this->colorMarca());
     }
+
+    /**
+     * Link "Cómo llegar" (Sprint 7, HU2, decisión D8): abre Google Maps con la dirección.
+     * Es un link común (gratis, sin clave de API ni mapa embebido). Null si no hay dirección.
+     */
+    public function comoLlegarUrl(): ?string
+    {
+        return $this->direccion
+            ? 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($this->direccion)
+            : null;
+    }
 }
