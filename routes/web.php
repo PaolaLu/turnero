@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\CompartirController;
 use App\Http\Controllers\Admin\EstadoDelSistemaController;
 use App\Http\Controllers\InstaladorController;
 use App\Http\Controllers\InvitacionController;
@@ -53,6 +54,10 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::post('/estado/email-de-prueba', [EstadoDelSistemaController::class, 'emailDePrueba'])
         ->middleware('throttle:3,1')->name('estado.email-prueba');
     Route::post('/estado/actualizar', [EstadoDelSistemaController::class, 'actualizar'])->name('estado.actualizar');
+    // Compartir mi negocio (Sprint 7, HU4): link, código QR y cartel para imprimir.
+    Route::get('/compartir', [CompartirController::class, 'show'])->name('compartir');
+    Route::get('/compartir/qr.{formato}', [CompartirController::class, 'descargar'])->name('compartir.qr');
+    Route::get('/compartir/cartel', [CompartirController::class, 'cartel'])->name('compartir.cartel');
 });
 
 Route::middleware('auth')->group(function () {

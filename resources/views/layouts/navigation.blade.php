@@ -69,6 +69,9 @@
                             {{ __('Profile') }}
                         </x-dropdown-link>
                         @if (Auth::user()->isAdmin())
+                            <x-dropdown-link :href="route('admin.compartir')">
+                                Compartir mi negocio
+                            </x-dropdown-link>
                             <x-dropdown-link :href="route('admin.estado')">
                                 Estado del sistema
                             </x-dropdown-link>
@@ -134,6 +137,9 @@
                 </x-responsive-nav-link>
                 <x-responsive-nav-link :href="route('admin.feriados')" :active="request()->routeIs('admin.feriados')" class="flex items-center gap-2">
                     <x-icono nombre="flag" /> Feriados y cierres
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('admin.compartir')" :active="request()->routeIs('admin.compartir')" class="flex items-center gap-2">
+                    <x-icono nombre="share" /> Compartir mi negocio
                 </x-responsive-nav-link>
             @endif
         </div>

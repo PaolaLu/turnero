@@ -20,6 +20,7 @@
         $accesos[] = ['admin.servicios', 'tag', 'Servicios', 'Lo que ofrecés, con duración y precio.'];
         $accesos[] = ['admin.profesionales', 'user-group', 'Profesionales', 'Quién atiende y en qué horario.'];
         $accesos[] = ['admin.feriados', 'flag', 'Feriados y cierres', 'Días en que el negocio no abre.'];
+        $accesos[] = ['admin.compartir', 'qr-code', 'Compartir mi negocio', 'Tu link, código QR y cartel para imprimir.'];
     }
 @endphp
 
