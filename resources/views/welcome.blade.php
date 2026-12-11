@@ -212,7 +212,7 @@
                             </section>
                         @endif
 
-                        @if ($negocio->telefono || $negocio->email || $negocio->direccion)
+                        @if ($negocio->telefono || $negocio->whatsapp || $negocio->email || $negocio->direccion)
                             <section class="bg-white rounded-xl shadow-sm ring-1 ring-gray-100 p-5 text-sm space-y-3">
                                 <h2 class="font-semibold text-lg flex items-center gap-2">
                                     <x-icono nombre="chat-bubble-left-right" class="text-marca-600" /> Contacto
@@ -230,6 +230,12 @@
                                     <p class="flex items-center gap-2">
                                         <x-icono nombre="phone" class="text-gray-400" />
                                         <a href="tel:{{ preg_replace('/[^0-9+]/', '', $negocio->telefono) }}" class="text-marca-600 hover:underline">{{ $negocio->telefono }}</a>
+                                    </p>
+                                @endif
+                                @if ($negocio->whatsappUrl())
+                                    <p class="flex items-center gap-2">
+                                        <x-icono nombre="chat-bubble-left-right" class="text-gray-400" />
+                                        <a href="{{ $negocio->whatsappUrl() }}" target="_blank" rel="noopener" class="text-green-700 hover:underline">Escribinos por WhatsApp</a>
                                     </p>
                                 @endif
                                 @if ($negocio->email)
@@ -256,7 +262,18 @@
                 </div>
             </main>
 
-            <footer class="py-6 text-center text-sm text-gray-500">
+            {{-- Botón flotante de WhatsApp con mensaje listo (Sprint 7, HU3). Solo si el negocio cargó su número. --}}
+            @if ($negocio->whatsappUrl())
+                <a href="{{ $negocio->whatsappUrl() }}" target="_blank" rel="noopener"
+                   class="fixed bottom-4 right-4 z-30 inline-flex items-center gap-2 rounded-full bg-[#1f7a47] px-4 py-3 font-semibold text-white shadow-lg hover:bg-[#17603a] focus:outline-none focus:ring-2 focus:ring-[#1f7a47] focus:ring-offset-2"
+                   style="margin-bottom: env(safe-area-inset-bottom)">
+                    {{-- Logo de WhatsApp (marca registrada de Meta, usado solo para identificar el canal) --}}
+                    <svg viewBox="0 0 24 24" fill="currentColor" class="h-6 w-6" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.6-.92-2.2-.24-.58-.49-.5-.67-.5h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.48.71.31 1.26.49 1.7.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35M12.05 21.5h-.01a9.43 9.43 0 0 1-4.8-1.32l-.35-.2-3.57.93.95-3.48-.22-.36a9.4 9.4 0 0 1-1.45-5.02c0-5.2 4.24-9.44 9.46-9.44 2.52 0 4.9.99 6.68 2.77a9.38 9.38 0 0 1 2.77 6.68c0 5.21-4.24 9.44-9.46 9.44m8.05-17.5A11.3 11.3 0 0 0 12.05.66C5.77.66.66 5.77.66 12.05c0 2 .52 3.96 1.52 5.69L.57 23.65l6.04-1.58a11.4 11.4 0 0 0 5.44 1.38h.01c6.28 0 11.39-5.11 11.39-11.39 0-3.04-1.18-5.9-3.34-8.06"/></svg>
+                    <span>WhatsApp</span>
+                </a>
+            @endif
+
+            <footer class="py-6 pb-20 text-center text-sm text-gray-500">
                 &copy; {{ date('Y') }} {{ $negocio->nombre }}
             </footer>
         </div>

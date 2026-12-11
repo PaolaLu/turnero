@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\ColoresDeMarca;
+use App\Support\WhatsApp;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 
@@ -21,6 +22,7 @@ class Negocio extends Model
     protected $fillable = [
         'nombre', 'descripcion', 'telefono', 'email', 'direccion',
         'color', // Sprint 7, HU1
+        'whatsapp', // Sprint 7, HU3
         ...self::REGLAS,
     ];
 
@@ -213,5 +215,14 @@ class Negocio extends Model
         return $this->direccion
             ? 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($this->direccion)
             : null;
+    }
+
+    /**
+     * Link para que un visitante le escriba al negocio por WhatsApp con un mensaje listo
+     * (Sprint 7, HU3). Null si el negocio no cargó su WhatsApp.
+     */
+    public function whatsappUrl(): ?string
+    {
+        return WhatsApp::url($this->whatsapp, WhatsApp::textoConsulta($this));
     }
 }

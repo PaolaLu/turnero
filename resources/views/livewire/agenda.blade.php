@@ -99,7 +99,23 @@
                     {{-- Contacto rápido (Sprint 4, HU1): llamar o abrir WhatsApp, sin costo ni API --}}
                     <div class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
                         <a href="tel:{{ $turno->cliente->telefonoParaLlamar() }}" class="inline-flex items-center gap-1 font-medium text-marca-600 hover:text-marca-800"><x-icono nombre="phone" class="h-4 w-4" /> Llamar</a>
-                        <a href="{{ $turno->cliente->whatsappUrl() }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 font-medium text-green-700 hover:text-green-900"><x-icono nombre="chat-bubble-left-right" class="h-4 w-4" /> WhatsApp</a>
+                        {{-- WhatsApp con mensaje listo (Sprint 7, HU3): elegís el texto y se abre el chat del cliente --}}
+                        @php $opcionesWhatsApp = \App\Support\WhatsApp::opcionesPara($turno); @endphp
+                        <div x-data="{ abierto: false }" class="relative" x-on:click.outside="abierto = false" x-on:keydown.escape="abierto = false">
+                            <button type="button" x-on:click="abierto = ! abierto" x-bind:aria-expanded="abierto"
+                                    class="inline-flex items-center gap-1 font-medium text-green-700 hover:text-green-900">
+                                <x-icono nombre="chat-bubble-left-right" class="h-4 w-4" /> WhatsApp
+                            </button>
+                            <div x-show="abierto" x-transition x-cloak
+                                 class="absolute left-0 z-20 mt-2 w-60 rounded-lg bg-white py-1 shadow-lg ring-1 ring-gray-200">
+                                @foreach ($opcionesWhatsApp as $tipo => $etiqueta)
+                                    <a href="{{ $turno->cliente->whatsappUrl(\App\Support\WhatsApp::textoTurno($turno, $tipo, $negocio)) }}" target="_blank" rel="noopener"
+                                       class="block px-4 py-2 text-sm text-gray-800 hover:bg-green-50">Mandar {{ mb_strtolower($etiqueta) }}</a>
+                                @endforeach
+                                <a href="{{ $turno->cliente->whatsappUrl() }}" target="_blank" rel="noopener"
+                                   class="block px-4 py-2 text-sm text-gray-600 hover:bg-gray-50">Solo abrir el chat</a>
+                            </div>
+                        </div>
                         <a href="mailto:{{ $turno->cliente->email }}" class="inline-flex items-center gap-1 font-medium text-gray-600 hover:text-gray-800"><x-icono nombre="envelope" class="h-4 w-4" /> Email</a>
                     </div>
                 @endif

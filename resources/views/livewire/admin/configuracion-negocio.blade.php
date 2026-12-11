@@ -20,9 +20,23 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-                <x-input-label for="telefono" value="Teléfono / WhatsApp" />
+                <x-input-label for="telefono" value="Teléfono" />
                 <x-text-input id="telefono" type="tel" wire:model="telefono" class="mt-1 block w-full" maxlength="30" />
                 <x-input-error :messages="$errors->get('telefono')" class="mt-2" />
+            </div>
+            {{-- WhatsApp (Sprint 7, HU3): si se carga, la vidriera muestra el botón para escribir --}}
+            <div>
+                <x-input-label for="whatsapp" value="WhatsApp" />
+                <x-text-input id="whatsapp" type="tel" wire:model.live.debounce.500ms="whatsapp" class="mt-1 block w-full" maxlength="20"
+                              placeholder="Ej: 11 2345-6789" />
+                <p class="mt-1 text-xs text-gray-500">Celular con código de área, sin 0 ni 15. De otro país: empezá con + y el código.</p>
+                @if ($whatsappPrueba)
+                    <a href="{{ $whatsappPrueba }}" target="_blank" rel="noopener"
+                       class="mt-1 inline-flex items-center gap-1 text-sm font-medium text-green-700 hover:text-green-900">
+                        <x-icono nombre="chat-bubble-left-right" class="h-4 w-4" /> Probar: abrir el chat
+                    </a>
+                @endif
+                <x-input-error :messages="$errors->get('whatsapp')" class="mt-2" />
             </div>
             <div>
                 <x-input-label for="email" value="Email de contacto" />

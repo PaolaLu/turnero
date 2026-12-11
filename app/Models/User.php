@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Role;
+use App\Support\WhatsApp;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -41,7 +42,7 @@ class User extends Authenticatable implements MustVerifyEmail
      * Prefijo de WhatsApp para números cargados sin código de país: 54 (Argentina) + 9 (celular).
      * Si el cliente escribe el número empezando con "+", se usa tal cual.
      */
-    public const PREFIJO_WHATSAPP = '549';
+    public const PREFIJO_WHATSAPP = WhatsApp::PREFIJO_ARGENTINA;
 
     /**
      * The attributes that should be hidden for serialization.
@@ -139,18 +140,10 @@ class User extends Authenticatable implements MustVerifyEmail
     /**
      * Enlace para abrir un chat de WhatsApp (wa.me es gratis y no necesita API).
      * Sin "+" se asume un celular argentino cargado con código de área, sin 0 ni 15.
+     * La lógica está en App\Support\WhatsApp (Sprint 7, HU3), compartida con el negocio.
      */
-    public function whatsappUrl(): ?string
+    public function whatsappUrl(?string $texto = null): ?string
     {
-        if (! $this->telefono) {
-            return null;
-        }
-
-        $digitos = preg_replace('/[^0-9]/', '', $this->telefono);
-        if (! str_starts_with(trim($this->telefono), '+')) {
-            $digitos = self::PREFIJO_WHATSAPP.ltrim($digitos, '0');
-        }
-
-        return 'https://wa.me/'.$digitos;
+        return WhatsApp::url($this->telefono, $texto);
     }
 }

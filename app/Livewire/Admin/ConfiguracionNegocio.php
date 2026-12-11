@@ -5,7 +5,9 @@ namespace App\Livewire\Admin;
 use App\Livewire\Concerns\EditaFranjas;
 use App\Models\HorarioAtencion;
 use App\Models\Negocio;
+use App\Models\User;
 use App\Support\ColoresDeMarca;
+use App\Support\WhatsApp;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -25,6 +27,9 @@ class ConfiguracionNegocio extends Component
     public ?string $descripcion = null;
 
     public ?string $telefono = null;
+
+    /** WhatsApp del negocio (Sprint 7, HU3). */
+    public ?string $whatsapp = null;
 
     public ?string $email = null;
 
@@ -57,7 +62,7 @@ class ConfiguracionNegocio extends Component
     {
         $negocio = Negocio::actual();
 
-        $this->fill($negocio->only(['nombre', 'descripcion', 'telefono', 'email', 'direccion']));
+        $this->fill($negocio->only(['nombre', 'descripcion', 'telefono', 'whatsapp', 'email', 'direccion']));
         $this->logoActual = $negocio->logoUrl();
         $this->color = $negocio->colorMarca();
         $this->portadaActual = $negocio->portadaUrl();
@@ -71,6 +76,8 @@ class ConfiguracionNegocio extends Component
             'nombre' => ['required', 'string', 'max:100'],
             'descripcion' => ['nullable', 'string', 'max:255'],
             'telefono' => ['nullable', 'string', 'max:30'],
+            // Mismas reglas que el teléfono del cliente: números, espacios, guiones y "+" inicial.
+            'whatsapp' => User::reglasTelefono(obligatorio: false),
             'email' => ['nullable', 'email', 'max:150'],
             'direccion' => ['nullable', 'string', 'max:200'],
             // Hasta 1 MB: alcanza para un logo y no llena el disco del hosting.
@@ -92,6 +99,7 @@ class ConfiguracionNegocio extends Component
             'nombre' => 'el nombre del negocio',
             'descripcion' => 'la descripción',
             'telefono' => 'el teléfono',
+            'whatsapp' => 'el WhatsApp',
             'direccion' => 'la dirección',
             'logo' => 'el logo',
             'color' => 'el color',
@@ -110,6 +118,7 @@ class ConfiguracionNegocio extends Component
                 'nombre' => $this->nombre,
                 'descripcion' => $this->descripcion ?: null,
                 'telefono' => $this->telefono ?: null,
+                'whatsapp' => $this->whatsapp ?: null,
                 'email' => $this->email ?: null,
                 'direccion' => $this->direccion ?: null,
                 'color' => $this->color,
@@ -177,6 +186,13 @@ class ConfiguracionNegocio extends Component
         $this->portadaActual = null;
     }
 
+    /** ¿El WhatsApp escrito tiene un formato válido? (para mostrar el botón Probar) */
+    private function whatsappValido(): bool
+    {
+        return filled($this->whatsapp)
+            && validator(['w' => $this->whatsapp], ['w' => User::reglasTelefono()])->passes();
+    }
+
     public function render()
     {
         return view('livewire.admin.configuracion-negocio', [
@@ -184,6 +200,8 @@ class ConfiguracionNegocio extends Component
             'colores' => ColoresDeMarca::PALETAS,
             // Vista previa: el color elegido se aplica antes de guardar (solo dentro del recuadro).
             'variablesVistaPrevia' => ColoresDeMarca::variablesCss($this->color),
+            // Botón "Probar": abre el chat con el número que está escrito (aunque no se haya guardado).
+            'whatsappPrueba' => $this->whatsappValido() ? WhatsApp::url($this->whatsapp, 'Prueba del turnero') : null,
         ]);
     }
 }
