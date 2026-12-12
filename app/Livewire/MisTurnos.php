@@ -12,6 +12,7 @@ use Livewire\Component;
 
 /**
  * "Mis turnos" del cliente (Sprint 3, HU4): próximos y anteriores, y cancelar dentro del plazo.
+ * Sprint 8, HU1: los anteriores muestran cómo terminó el turno ("Atendido" o "No asististe").
  *
  * El cliente solo ve y cancela sus propios turnos.
  */
@@ -155,7 +156,8 @@ class MisTurnos extends Component
             'cambio' => $this->datosCambio(),
             'proximos' => (clone $turnos)->activos()->where('fin', '>', now())->orderBy('inicio')->get(),
             'anteriores' => (clone $turnos)
-                ->where(fn ($q) => $q->where('estado', Turno::CANCELADO)->orWhere('fin', '<=', now()))
+                // Sprint 8, HU1: uno marcado "Atendido" o "No vino" pasa acá aunque no haya terminado.
+                ->where(fn ($q) => $q->whereIn('estado', [Turno::CANCELADO, ...Turno::ASISTENCIA])->orWhere('fin', '<=', now()))
                 ->orderByDesc('inicio')->limit(self::ANTERIORES)->get(),
         ]);
     }

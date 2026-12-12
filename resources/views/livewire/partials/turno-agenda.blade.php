@@ -1,7 +1,7 @@
 {{--
     Tarjeta de un turno en la Agenda, con contacto y acciones (Sprint 3 a 7).
     Se usa en la vista Lista y debajo de la vista Columnas, al tocar un turno (Sprint 7, HU5).
-    Variables: $turno, $esAdmin, $negocio, $reprogramandoId, $reprogramar.
+    Variables: $turno, $esAdmin, $negocio, $reprogramandoId, $reprogramar, $miProfesionalId, $faltas.
 --}}
 <article wire:key="turno-{{ $turno->id }}" @class(['bg-white shadow sm:rounded-lg p-4 space-y-1', 'opacity-60' => $turno->estaCancelado()])>
     <div class="flex items-start justify-between gap-4">
@@ -20,6 +20,13 @@
             <a href="mailto:{{ $turno->cliente->email }}" class="text-marca-600 hover:underline break-all">{{ $turno->cliente->email }}</a>
         @endif
     </p>
+    @if (($faltas[$turno->cliente_id] ?? 0) > 0)
+        {{-- Sprint 8, HU1 (D10): cuántas veces no vino este cliente, en cualquier turno --}}
+        <p class="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-800">
+            <x-icono nombre="exclamation-triangle" class="h-4 w-4" />
+            Faltó {{ $faltas[$turno->cliente_id] }} {{ $faltas[$turno->cliente_id] === 1 ? 'vez' : 'veces' }}
+        </p>
+    @endif
     @if ($turno->cliente->telefono)
         {{-- Contacto rápido (Sprint 4, HU1): llamar o abrir WhatsApp, sin costo ni API --}}
         <div class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
@@ -46,7 +53,23 @@
     @endif
     @if ($turno->estaCancelado())
         <p class="text-xs text-gray-500">Cancelado por {{ $turno->cancelado_por === \App\Models\Turno::CANCELADO_POR_CLIENTE ? 'el cliente' : 'el negocio' }}.</p>
-    @elseif ($esAdmin)
+    @else
+        {{-- Sprint 8, HU1: "Atendido" / "No vino" desde que empieza el turno (admin o su profesional) --}}
+        @if (($esAdmin || $turno->profesional_id === $miProfesionalId) && $turno->sePuedeMarcarAsistencia())
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1">
+                @if ($turno->tieneAsistenciaMarcada())
+                    <span class="text-xs text-gray-500">¿Te equivocaste? Podés corregirlo hasta hoy a la noche:</span>
+                @endif
+                @unless ($turno->estaCompletado())
+                    <button type="button" wire:click="marcarAtendido({{ $turno->id }})" class="inline-flex items-center gap-1 text-sm font-semibold text-green-700 hover:text-green-900"><x-icono nombre="check-circle" class="h-4 w-4" /> Atendido</button>
+                @endunless
+                @unless ($turno->estaAusente())
+                    <button type="button" wire:click="marcarNoVino({{ $turno->id }})" class="inline-flex items-center gap-1 text-sm font-semibold text-red-700 hover:text-red-900"><x-icono nombre="user-minus" class="h-4 w-4" /> No vino</button>
+                @endunless
+            </div>
+        @endif
+    @endif
+    @if ($esAdmin && in_array($turno->estado, \App\Models\Turno::OCUPAN_HORARIO, true))
         <div class="flex flex-wrap gap-x-4 gap-y-1 pt-1">
             @if ($turno->estaPendiente())
                 <button type="button" wire:click="aprobar({{ $turno->id }})" class="inline-flex items-center gap-1 text-sm font-semibold text-green-700 hover:text-green-900"><x-icono nombre="check-circle" class="h-4 w-4" /> Aprobar</button>

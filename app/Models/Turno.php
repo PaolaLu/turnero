@@ -21,6 +21,8 @@ use Illuminate\Support\Facades\Notification;
  * - pendiente: espera que el admin lo apruebe (solo con confirmación manual). Ocupa el horario.
  * - confirmado: turno dado. Ocupa el horario.
  * - cancelado: lo canceló el cliente o el negocio. Libera el horario.
+ * - completado: el cliente vino y fue atendido (Sprint 8, HU1). Lo marca el admin o el profesional.
+ * - ausente: el cliente no vino (Sprint 8, HU1). Suma al contador "Faltó N veces".
  */
 class Turno extends Model
 {
@@ -35,6 +37,15 @@ class Turno extends Model
 
     public const CANCELADO = 'cancelado';
 
+    /** Sprint 8, HU1: "Atendido". */
+    public const COMPLETADO = 'completado';
+
+    /** Sprint 8, HU1: "No vino". */
+    public const AUSENTE = 'ausente';
+
+    /** Estados finales que se marcan después de que el turno empezó. */
+    public const ASISTENCIA = [self::COMPLETADO, self::AUSENTE];
+
     /** Estados que ocupan el horario del profesional. */
     public const OCUPAN_HORARIO = [self::PENDIENTE, self::CONFIRMADO];
 
@@ -47,6 +58,7 @@ class Turno extends Model
         'duracion_minutos', 'precio', 'estado', 'cancelado_por', 'cancelado_at', 'recordatorio_enviado_at',
         'inicio_anterior', 'reprogramado_por', 'reprogramado_at', // Sprint 5, HU4
         'reprogramaciones_cliente', // Sprint 5, HU5
+        'marcado_por', 'marcado_at', // Sprint 8, HU1
     ];
 
     protected function casts(): array
@@ -58,6 +70,7 @@ class Turno extends Model
             'recordatorio_enviado_at' => 'immutable_datetime',
             'inicio_anterior' => 'immutable_datetime',
             'reprogramado_at' => 'immutable_datetime',
+            'marcado_at' => 'immutable_datetime',
             'duracion_minutos' => 'integer',
             'reprogramaciones_cliente' => 'integer',
             'precio' => 'decimal:2',
@@ -86,6 +99,15 @@ class Turno extends Model
     public function scopeActivos(Builder $query): Builder
     {
         return $query->whereIn('estado', self::OCUPAN_HORARIO);
+    }
+
+    /**
+     * Turnos de días anteriores que siguen pendientes o confirmados: nadie marcó si el cliente
+     * vino o no (Sprint 8, HU1). Se muestran en el inicio para que no queden sin marcar.
+     */
+    public function scopeSinMarcar(Builder $query): Builder
+    {
+        return $query->activos()->where('inicio', '<', now()->startOfDay());
     }
 
     /** Turnos que todavía no empezaron. */
@@ -233,6 +255,79 @@ class Turno extends Model
         }
 
         return $usuarios->filter(fn (?User $u) => $u && $u->puedeIngresar())->unique('id')->values();
+    }
+
+    /**
+     * ¿Se puede marcar "Atendido" o "No vino"? (Sprint 8, HU1, decisión D9)
+     * - Un turno pendiente o confirmado, desde que empieza (sin límite: también los de días anteriores).
+     * - Uno ya marcado se puede corregir solo el mismo día en que se marcó.
+     * Quién puede (admin o su profesional) lo controla la Agenda.
+     */
+    public function sePuedeMarcarAsistencia(): bool
+    {
+        if (in_array($this->estado, self::OCUPAN_HORARIO, true)) {
+            return $this->inicio->lte(now());
+        }
+
+        return $this->tieneAsistenciaMarcada() && $this->marcado_at?->isToday();
+    }
+
+    /**
+     * Marca el turno como "Atendido" (completado) o "No vino" (ausente). No manda emails.
+     *
+     * @throws \InvalidArgumentException si el estado no es completado ni ausente.
+     */
+    public function marcarAsistencia(string $estado, User $por): void
+    {
+        if (! in_array($estado, self::ASISTENCIA, true)) {
+            throw new \InvalidArgumentException("Estado de asistencia inválido: {$estado}");
+        }
+
+        $this->update([
+            'estado' => $estado,
+            'marcado_por' => $por->id,
+            'marcado_at' => now(),
+        ]);
+    }
+
+    /**
+     * Cuántas veces no vino cada cliente (Sprint 8, HU1, decisión D10): [cliente_id => faltas].
+     * Solo trae a los que faltaron al menos una vez.
+     *
+     * @param  iterable<int>  $clienteIds
+     * @return array<int, int>
+     */
+    public static function faltasPorCliente(iterable $clienteIds): array
+    {
+        $ids = collect($clienteIds)->unique()->values();
+
+        if ($ids->isEmpty()) {
+            return [];
+        }
+
+        return self::query()
+            ->where('estado', self::AUSENTE)
+            ->whereIn('cliente_id', $ids)
+            ->selectRaw('cliente_id, count(*) as faltas')
+            ->groupBy('cliente_id')
+            ->pluck('faltas', 'cliente_id')
+            ->map(fn ($n) => (int) $n)
+            ->all();
+    }
+
+    public function tieneAsistenciaMarcada(): bool
+    {
+        return in_array($this->estado, self::ASISTENCIA, true);
+    }
+
+    public function estaCompletado(): bool
+    {
+        return $this->estado === self::COMPLETADO;
+    }
+
+    public function estaAusente(): bool
+    {
+        return $this->estado === self::AUSENTE;
     }
 
     public function estaPendiente(): bool

@@ -22,6 +22,18 @@
         $accesos[] = ['admin.feriados', 'flag', 'Feriados y cierres', 'Días en que el negocio no abre.'];
         $accesos[] = ['admin.compartir', 'qr-code', 'Compartir mi negocio', 'Tu link, código QR y cartel para imprimir.'];
     }
+
+    // Sprint 8, HU1: turnos de días anteriores sin marcar "Atendido" o "No vino".
+    // El admin ve los de todos; el profesional, los suyos.
+    $sinMarcar = null;
+    if ($usuario->isAdmin() || $usuario->isProfesional()) {
+        $consulta = \App\Models\Turno::sinMarcar()
+            ->when(! $usuario->isAdmin(), fn ($q) => $q->where('profesional_id', $usuario->profesional?->id ?? 0));
+        $cantidad = (clone $consulta)->count();
+        $sinMarcar = $cantidad > 0
+            ? ['cantidad' => $cantidad, 'dia' => (clone $consulta)->orderBy('inicio')->value('inicio')]
+            : null;
+    }
 @endphp
 
 <x-app-layout>
@@ -34,6 +46,19 @@
     <div class="py-6 sm:py-12">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
             <p class="text-gray-700">Hola, {{ $usuario->name }}. ¿Qué querés hacer?</p>
+
+            @if ($sinMarcar)
+                <a href="{{ route('agenda', ['dia' => \Carbon\CarbonImmutable::parse($sinMarcar['dia'])->toDateString(), 'vista' => 'lista']) }}"
+                   class="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-amber-900 hover:bg-amber-100">
+                    <x-icono nombre="exclamation-triangle" class="h-6 w-6 shrink-0" />
+                    <span>
+                        <span class="block font-semibold">
+                            {{ $sinMarcar['cantidad'] === 1 ? 'Hay 1 turno sin marcar' : 'Hay '.$sinMarcar['cantidad'].' turnos sin marcar' }}
+                        </span>
+                        <span class="block text-sm">De días anteriores. Marcá si el cliente vino o no: tocá acá para ir al primero.</span>
+                    </span>
+                </a>
+            @endif
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 @foreach ($accesos as [$ruta, $icono, $titulo, $descripcion])
