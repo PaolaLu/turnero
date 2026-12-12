@@ -42,3 +42,9 @@ Una decisión aceptada no se borra: si cambia, se escribe una nueva que la reemp
 | [0019](decisiones/0019-feriados-cierres-y-ausencias.md) | Feriados, cierres y ausencias en una sola tabla de bloqueos | Aceptada |
 | [0020](decisiones/0020-turnos-afectados-por-un-cierre.md) | Turnos ya reservados que caen en un cierre o ausencia | Aceptada |
 | [0021](decisiones/0021-reprogramar-turnos.md) | Reprogramar turnos (negocio y cliente) | Aceptada |
+| 0022 a 0029 | Reservadas para las decisiones del Sprint 6 (Hostinger y venta), que quedó en pausa en el paso 2 | — |
+| [0030](decisiones/0030-imagen-del-negocio.md) | Imagen del negocio: color de marca, portada, íconos y estados | Aceptada |
+| [0031](decisiones/0031-vidriera-con-links-directos.md) | Vidriera con botón Reservar, links por servicio y vista previa al compartir | Aceptada |
+| [0032](decisiones/0032-whatsapp-con-links-wa-me.md) | WhatsApp con links wa.me y mensajes listos | Aceptada |
+| [0033](decisiones/0033-codigo-qr-en-el-servidor.md) | Compartir el negocio con link y código QR generado en el servidor | Aceptada |
+| [0034](decisiones/0034-agenda-en-columnas.md) | Agenda del día con una columna por profesional | Aceptada |
