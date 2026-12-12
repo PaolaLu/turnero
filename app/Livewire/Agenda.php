@@ -8,6 +8,7 @@ use App\Models\Negocio;
 use App\Models\Profesional;
 use App\Models\Turno;
 use App\Services\Disponibilidad;
+use App\Services\GrillaDeAgenda;
 use App\Services\ReservaDeTurnos;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -20,6 +21,10 @@ use Livewire\Component;
  * - Admin: ve los turnos de todos, filtra por profesional, cancela cualquier turno
  *   y aprueba o rechaza los pendientes (confirmación manual).
  * - Profesional: ve solo sus turnos y no cambia nada (en este sprint).
+ *
+ * Sprint 7, HU5: dos vistas, "Lista" (tarjetas, la de siempre) y "Columnas" (una columna
+ * por profesional y una fila por horario). En la compu arranca en Columnas (lo decide el
+ * navegador según el ancho de la pantalla); en el celular, en Lista.
  */
 class Agenda extends Component
 {
@@ -32,6 +37,17 @@ class Agenda extends Component
     public string $profesionalId = '';
 
     public ?string $aviso = null;
+
+    /** Vista elegida: "lista" o "columnas" (Sprint 7, HU5). Queda en la URL. */
+    public const LISTA = 'lista';
+
+    public const COLUMNAS = 'columnas';
+
+    #[Url(as: 'vista')]
+    public string $vista = self::LISTA;
+
+    /** Turno tocado en la vista Columnas: se muestra su tarjeta con las acciones debajo de la grilla. */
+    public ?int $seleccionadoId = null;
 
     /*
      * Reprogramar (Sprint 5, HU4, solo admin): el panel se abre debajo del turno.
@@ -57,6 +73,23 @@ class Agenda extends Component
         }
 
         $this->fecha = $this->fecha ?: CarbonImmutable::today()->toDateString();
+
+        if (! in_array($this->vista, [self::LISTA, self::COLUMNAS], true)) {
+            $this->vista = self::LISTA;
+        }
+    }
+
+    /** Botones "Lista" / "Columnas" (Sprint 7, HU5). */
+    public function cambiarVista(string $vista): void
+    {
+        $this->vista = $vista === self::COLUMNAS ? self::COLUMNAS : self::LISTA;
+        $this->seleccionadoId = null;
+    }
+
+    /** Tocar un turno en la grilla: muestra (o esconde, si ya estaba) su tarjeta con las acciones. */
+    public function seleccionar(int $id): void
+    {
+        $this->seleccionadoId = $this->seleccionadoId === $id ? null : $id;
     }
 
     public function diaAnterior(): void
@@ -243,9 +276,18 @@ class Agenda extends Component
                 ->where('estado', Turno::PENDIENTE)->where('inicio', '>', now())->orderBy('inicio')->get()
             : collect();
 
+        $bloqueos = $this->bloqueosDelDia($dia);
+        $grilla = $this->vista === self::COLUMNAS
+            ? (new GrillaDeAgenda)->armar($dia, $this->columnas($turnos), $turnos, $bloqueos)
+            : null;
+
         return view('livewire.agenda', [
             'dia' => $dia,
-            'bloqueos' => $this->bloqueosDelDia($dia),
+            'bloqueos' => $bloqueos,
+            'grilla' => $grilla,
+            // El turno tocado, solo si sigue siendo de este día y visible para el usuario.
+            'seleccionado' => $grilla && $this->seleccionadoId ? $turnos->firstWhere('id', $this->seleccionadoId) : null,
+            'cancelados' => $turnos->filter->estaCancelado()->count(),
             'reprogramar' => $esAdmin ? $this->datosReprogramar() : null,
             'esHoy' => $dia->isToday(),
             'esAdmin' => $esAdmin,
@@ -273,6 +315,29 @@ class Agenda extends Component
             ->orderByRaw('profesional_id is not null')
             ->ordenados()
             ->get();
+    }
+
+    /**
+     * Columnas de la vista Columnas: el admin ve a todos los profesionales activos (o al filtrado),
+     * más cualquiera que tenga turnos ese día aunque ya no esté activo; el profesional, solo a sí mismo.
+     */
+    private function columnas($turnos)
+    {
+        if (! $this->esAdmin()) {
+            $propio = auth()->user()->profesional;
+
+            return $propio ? collect([$propio->load('user')]) : collect();
+        }
+
+        $conTurnos = $turnos->pluck('profesional_id')->unique();
+
+        return Profesional::with('user')
+            ->when($this->profesionalId !== '',
+                fn ($q) => $q->whereKey((int) $this->profesionalId),
+                fn ($q) => $q->where(fn ($q) => $q->where('activo', true)->orWhereIn('id', $conTurnos)))
+            ->get()
+            ->sortBy(fn (Profesional $p) => mb_strtolower($p->nombre()))
+            ->values();
     }
 
     private function esAdmin(): bool
@@ -303,6 +368,7 @@ class Agenda extends Component
     {
         $this->fecha = CarbonImmutable::parse($this->fecha)->addDays($dias)->toDateString();
         $this->aviso = null;
+        $this->seleccionadoId = null;
         $this->cerrarReprogramar();
     }
 }
