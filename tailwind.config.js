@@ -16,6 +16,17 @@ export default {
             fontFamily: {
                 sans: defaultTheme.fontFamily.sans,
             },
+            // Color de marca del negocio (Sprint 7, HU1, decisión D2). Cada tono lee una
+            // variable CSS (--marca-600, etc.) que el layout escribe según el color elegido
+            // en "Mi negocio". Así el color cambia sin volver a compilar con Vite.
+            colors: {
+                marca: Object.fromEntries(
+                    [50, 100, 200, 300, 400, 500, 600, 700, 800, 900].map((tono) => [
+                        tono,
+                        `rgb(var(--marca-${tono}) / <alpha-value>)`,
+                    ]),
+                ),
+            },
         },
     },
 

@@ -2,14 +2,14 @@
     Panel "Reprogramar" de la Agenda (Sprint 5, HU4, solo admin).
     Recibe: $turno, $profesionales (los que hacen el servicio), $horas ("H:i" libres), $primerDia y $ultimoDia.
 --}}
-<div class="mt-3 rounded-md border border-indigo-200 bg-indigo-50 p-3 space-y-3">
-    <p class="text-sm font-semibold text-indigo-900">Reprogramar el turno de {{ $turno->cliente->name }}</p>
+<div class="mt-3 rounded-md border border-marca-200 bg-marca-50 p-3 space-y-3">
+    <p class="text-sm font-semibold text-marca-900">Reprogramar el turno de {{ $turno->cliente->name }}</p>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
             <x-input-label for="nuevoProfesionalId" value="Profesional" />
             <select id="nuevoProfesionalId" wire:model.live="nuevoProfesionalId"
-                    class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm">
+                    class="mt-1 block w-full border-gray-300 focus:border-marca-500 focus:ring-marca-500 rounded-md shadow-sm">
                 @foreach ($profesionales as $p)
                     <option value="{{ $p->id }}">{{ $p->nombre() }}</option>
                 @endforeach
@@ -18,7 +18,7 @@
         <div>
             <x-input-label for="nuevaFecha" value="Día" />
             <input type="date" id="nuevaFecha" wire:model.live="nuevaFecha" min="{{ $primerDia }}" max="{{ $ultimoDia }}"
-                   class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm">
+                   class="mt-1 block w-full border-gray-300 focus:border-marca-500 focus:ring-marca-500 rounded-md shadow-sm">
         </div>
     </div>
 
@@ -32,8 +32,8 @@
                     <button type="button" wire:key="hora-{{ $hora }}" wire:click="elegirHora('{{ $hora }}')"
                             @class([
                                 'rounded-md border px-2 py-2 text-sm font-medium',
-                                'border-indigo-600 bg-indigo-600 text-white' => $nuevaHora === $hora,
-                                'border-gray-300 bg-white text-gray-800 hover:border-indigo-400' => $nuevaHora !== $hora,
+                                'border-marca-600 bg-marca-600 text-white' => $nuevaHora === $hora,
+                                'border-gray-300 bg-white text-gray-800 hover:border-marca-400' => $nuevaHora !== $hora,
                             ])>{{ $hora }}</button>
                 @endforeach
             </div>

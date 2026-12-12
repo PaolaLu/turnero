@@ -9,7 +9,7 @@
         ['reprogramaciones_cliente', 'Cambios de día u hora por el cliente', 'Cuántas veces puede cambiar cada turno desde "Mis turnos", con el mismo plazo que para cancelar.', \App\Models\Negocio::OPCIONES_REPROGRAMACIONES],
         ['horas_recordatorio', 'Recordatorio por email', 'Cuánto antes del turno le llega un email al cliente para recordárselo.', \App\Models\Negocio::OPCIONES_RECORDATORIO],
     ];
-    $claseSelect = 'mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm';
+    $claseSelect = 'mt-1 block w-full border-gray-300 focus:border-marca-500 focus:ring-marca-500 rounded-md shadow-sm';
 @endphp
 
 <form wire:submit="guardar" class="bg-white shadow sm:rounded-lg p-4 sm:p-6 space-y-4">
@@ -37,7 +37,7 @@
     <div class="space-y-2">
         <label class="inline-flex items-center gap-2">
             <input type="checkbox" id="cliente_puede_cancelar" wire:model.live="cliente_puede_cancelar"
-                   class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500">
+                   class="rounded border-gray-300 text-marca-600 shadow-sm focus:ring-marca-500">
             <span class="text-sm text-gray-700">El cliente puede cancelar sus turnos</span>
         </label>
 
@@ -63,7 +63,7 @@
             @foreach (\App\Models\Negocio::OPCIONES_ELECCION_PROFESIONAL as $valor => $texto)
                 <label class="flex items-start gap-2">
                     <input type="radio" name="eleccion_profesional" value="{{ $valor }}" wire:model="eleccion_profesional"
-                           class="mt-0.5 border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                           class="mt-0.5 border-gray-300 text-marca-600 focus:ring-marca-500">
                     <span class="text-sm text-gray-700">{{ $texto }}</span>
                 </label>
             @endforeach
@@ -77,7 +77,7 @@
             @foreach (\App\Models\Negocio::OPCIONES_CONFIRMACION as $valor => $texto)
                 <label class="flex items-start gap-2">
                     <input type="radio" name="confirmacion" value="{{ $valor }}" wire:model="confirmacion"
-                           class="mt-0.5 border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                           class="mt-0.5 border-gray-300 text-marca-600 focus:ring-marca-500">
                     <span class="text-sm text-gray-700">{{ $texto }}</span>
                 </label>
             @endforeach
@@ -93,7 +93,7 @@
             @foreach (\App\Models\Negocio::OPCIONES_AVISOS_NEGOCIO as $valor => $texto)
                 <label class="flex items-start gap-2">
                     <input type="radio" name="avisos_negocio" value="{{ $valor }}" wire:model="avisos_negocio"
-                           class="mt-0.5 border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                           class="mt-0.5 border-gray-300 text-marca-600 focus:ring-marca-500">
                     <span class="text-sm text-gray-700">{{ $texto }}</span>
                 </label>
             @endforeach

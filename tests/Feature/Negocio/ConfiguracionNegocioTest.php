@@ -161,7 +161,7 @@ describe('datos y horarios', function () {
 
 describe('logo', function () {
     beforeEach(function () {
-        Storage::fake('public');
+        Storage::fake('uploads');
         $this->actingAs(User::factory()->admin()->create());
     });
 
@@ -174,7 +174,7 @@ describe('logo', function () {
 
         $ruta = Negocio::first()->logo_path;
         expect($ruta)->toStartWith('logos/');
-        Storage::disk('public')->assertExists($ruta);
+        Storage::disk('uploads')->assertExists($ruta);
     });
 
     test('al cambiar el logo se borra el anterior', function () {
@@ -188,8 +188,8 @@ describe('logo', function () {
             ->set('logo', UploadedFile::fake()->image('dos.png'))
             ->call('guardar');
 
-        Storage::disk('public')->assertMissing($anterior);
-        Storage::disk('public')->assertExists(Negocio::first()->logo_path);
+        Storage::disk('uploads')->assertMissing($anterior);
+        Storage::disk('uploads')->assertExists(Negocio::first()->logo_path);
     });
 
     test('rechaza archivos que no son imagen o pesan más de 1 MB', function () {
@@ -215,7 +215,7 @@ describe('logo', function () {
 
         Livewire::test(ConfiguracionNegocio::class)->call('quitarLogo');
 
-        Storage::disk('public')->assertMissing($ruta);
+        Storage::disk('uploads')->assertMissing($ruta);
         expect(Negocio::first()->logo_path)->toBeNull();
     });
 });

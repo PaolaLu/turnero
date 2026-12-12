@@ -7,9 +7,11 @@ Seguir el [README](../README.md): sección **"Requisitos en Laragon"** y despué
 
 ```bash
 php artisan db:seed          # crea el primer admin (ADMIN_EMAIL / ADMIN_PASSWORD del .env)
-php artisan storage:link     # para que se vean los logos subidos
 ```
 
+- **Logos:** se guardan en `public/uploads` (no hace falta `storage:link`, ver Sprint 6).
+- **Revisar la instalación:** `php artisan turnero:estado`, o en el sitio, como admin,
+  menú del usuario > **Estado del sistema**.
 - **Emails en local:** con `MAIL_MAILER=log` no se envían; se escriben en `storage/logs/laravel.log`
   (ver la sección 3). Al copiar un enlace de verificación del log, cuidar que no queden `&amp;`
   (da "Invalid signature").
@@ -43,8 +45,15 @@ npm run build                # genera public/build (en el servidor no se usa Nod
 
 ### 2.3 Subir y configurar
 
+> **Recomendado (Sprint 6): instalador web.** Después de subir los archivos, abrir el sitio en el
+> navegador: si no hay `.env`, el sistema lo crea solo (desde `.env.produccion.example`, con una
+> clave nueva) y lleva a **/instalar**. Ahí se cargan la base de datos, el nombre del negocio, la
+> dirección y la cuenta del admin; crea las tablas y se bloquea solo. Sin SSH. La guía click a
+> click completa llega en el paso 4 del Sprint 6. Lo de abajo es la forma manual, por SSH.
+
 1. Subir el proyecto (incluyendo `vendor/` y `public/build/`) por el administrador de archivos o SSH.
-2. Crear el `.env` a partir de `.env.example`, con:
+2. Crear el `.env` a partir de `.env.produccion.example` (ya trae los valores de producción
+   comentados; completar lo marcado con `<-- COMPLETAR`). Resumen:
 
 ```dotenv
 APP_ENV=production
@@ -77,7 +86,6 @@ MAIL_FROM_ADDRESS=turnos@negocio.com
 php artisan key:generate --force
 php artisan migrate --force
 php artisan db:seed --force          # crea el admin
-php artisan storage:link             # ⚠️ si el hosting no permite symlinks, avisar: hay alternativa
 php artisan config:cache
 php artisan route:cache
 php artisan view:cache
@@ -117,6 +125,9 @@ php artisan schedule:list                       # tiene que listar las 3 tareas
 php artisan turnero:email-prueba tu@email.com   # pone un email de prueba en la cola
 ```
 
+O desde el sitio: como admin, menú del usuario > **Estado del sistema** > **Mandarme un email de
+prueba**. Esa pantalla también muestra la hora de la última pasada del cron.
+
 Esperar uno o dos minutos y revisar la casilla (y la carpeta de spam). Si no llega, mirar en
 phpMyAdmin la tabla `jobs`: si el email sigue ahí, el cron no está corriendo; si está en
 `failed_jobs`, el problema es el SMTP (la columna `exception` dice por qué).
@@ -124,8 +135,9 @@ phpMyAdmin la tabla `jobs`: si el email sigue ahí, el cron no está corriendo; 
 ### 2.5 Actualizar una instalación
 
 1. Hacer backup de la base (phpMyAdmin > Exportar) y del `.env`.
-2. Subir los archivos nuevos (sin pisar `.env` ni `storage/app/public`).
-3. `php artisan migrate --force` y después `php artisan optimize:clear` y los tres `:cache` de arriba.
+2. Subir los archivos nuevos (sin pisar `.env` ni la carpeta `uploads` con los logos).
+3. Entrar como admin a **Estado del sistema** y tocar **Aplicar actualización** (o, por SSH,
+   `php artisan migrate --force` y `php artisan optimize:clear`).
 
 ## 3. Emails: `log` en la compu, `smtp` en el hosting
 

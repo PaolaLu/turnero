@@ -7,6 +7,10 @@
 
 return [
 
+    // Sprint 6, HU2: el instalador web (/instalar) lo pone en true al terminar.
+    // Mientras sea false (y no haya un admin en la base), todas las páginas llevan a /instalar.
+    'instalado' => (bool) env('TURNERO_INSTALADO', false),
+
     // Datos del primer administrador, usados por AdminSeeder al instalar.
     'admin' => [
         'name' => env('ADMIN_NAME', 'Administrador'),
@@ -17,7 +21,7 @@ return [
     // Aplicación instalable (PWA). El nombre sale de APP_NAME; en el paso 5
     // se reemplaza por el nombre del negocio cargado por el admin.
     'pwa' => [
-        'theme_color' => '#4f46e5',      // indigo-600 (barra del navegador en el celular)
+        // El color de la barra del navegador sale del color de marca del negocio (Sprint 7, HU1).
         'background_color' => '#f3f4f6', // gray-100 (pantalla de carga al abrir la app)
     ],
 

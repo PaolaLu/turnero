@@ -4,7 +4,8 @@
     </x-slot>
 
     <div class="py-6 sm:py-12">
-        <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8">
+        {{-- Ancho total: la vista Columnas lo usa entero; la Lista se queda angosta (ver livewire/agenda) --}}
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <livewire:agenda />
         </div>
     </div>

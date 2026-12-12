@@ -1,6 +1,7 @@
 <?php
 
 use App\Notifications\EmailDePrueba;
+use App\Services\EstadoDelSistema;
 use App\Services\Recordatorios;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Notification;
@@ -27,6 +28,11 @@ Schedule::command('queue:work', ['--stop-when-empty', '--tries=3', '--max-time=5
 // Recordatorios antes del turno (Sprint 4, HU4): cada 15 minutos busca los que tocan
 // y los pone en la cola; salen en la próxima pasada de la tarea de arriba.
 Schedule::command('turnero:recordatorios')->everyFifteenMinutes()->withoutOverlapping(10);
+
+// Latido (Sprint 6, HU1): deja la hora de cada pasada del cron, para que la pantalla
+// "Estado del sistema" y "php artisan turnero:estado" muestren si el cron está corriendo.
+// Es una función (no un comando aparte): anda aunque el servidor no permita lanzar procesos.
+Schedule::call(fn () => EstadoDelSistema::registrarLatido())->everyMinute()->name('latido-del-cron');
 
 // Borra los envíos fallidos de hace más de 30 días, para que la tabla no crezca sin fin.
 Schedule::command('queue:prune-failed', ['--hours=720'])->daily();
@@ -56,3 +62,26 @@ Artisan::command('turnero:recordatorios', function (Recordatorios $recordatorios
     $cantidad = $recordatorios->enviarPendientes();
     $this->info($cantidad === 1 ? '1 recordatorio puesto en la cola.' : "{$cantidad} recordatorios puestos en la cola.");
 })->purpose('Pone en la cola los recordatorios de los turnos que se acercan');
+
+Artisan::command('turnero:estado', function (EstadoDelSistema $estado) {
+    $estilos = [EstadoDelSistema::OK => 'info', EstadoDelSistema::AVISO => 'comment', EstadoDelSistema::ERROR => 'error'];
+
+    foreach ($estado->chequeos() as $chequeo) {
+        $etiqueta = str_pad(strtoupper($chequeo['estado']), 5);
+        $this->line("<{$estilos[$chequeo['estado']]}>{$etiqueta}</> {$chequeo['nombre']}: {$chequeo['detalle']}");
+        if ($chequeo['ayuda']) {
+            $this->line('        → '.$chequeo['ayuda']);
+        }
+    }
+
+    $this->newLine();
+    if (! $estado->todoBien()) {
+        $this->error('Hay puntos para corregir (ERROR).');
+
+        return 1;
+    }
+
+    $this->info('Todo listo para funcionar.');
+
+    return 0;
+})->purpose('Revisa la instalación: PHP, base de datos, permisos, emails y cron (Sprint 6)');

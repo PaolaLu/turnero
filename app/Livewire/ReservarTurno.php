@@ -48,6 +48,19 @@ class ReservarTurno extends Component
     /** Teléfono que se pide antes de confirmar si el cliente no tiene uno cargado (Sprint 4, HU1). */
     public string $telefono = '';
 
+    /**
+     * Link directo desde la vidriera (Sprint 7, HU2): /reservar?servicio=3 arranca con
+     * ese servicio ya elegido. Si el servicio no se ofrece, se ignora y empieza desde el paso 1.
+     */
+    public function mount(): void
+    {
+        $servicio = request()->integer('servicio');
+
+        if ($servicio > 0) {
+            $this->elegirServicio($servicio);
+        }
+    }
+
     public function elegirServicio(int $id): void
     {
         if (! Servicio::ofrecidos()->whereKey($id)->exists()) {
@@ -154,7 +167,7 @@ class ReservarTurno extends Component
             'negocio' => $negocio,
             'turno' => $turno,
             'topeAlcanzado' => $topeAlcanzado,
-            'servicios' => Servicio::ofrecidos()->orderBy('orden')->orderBy('nombre')->get(),
+            'servicios' => Servicio::ofrecidos()->ordenados()->get(), // mismo orden que la vidriera (Sprint 7, HU2)
             'servicio' => $this->servicio(),
             'opcionesProfesional' => $this->servicioId ? $this->opcionesDeProfesional() : collect(),
             'dias' => $this->servicioId && $this->profesional && ! $this->fecha ? $this->dias() : collect(),

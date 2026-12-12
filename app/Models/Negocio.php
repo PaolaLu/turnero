@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\ColoresDeMarca;
+use App\Support\WhatsApp;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 
@@ -12,10 +14,15 @@ use Illuminate\Database\QueryException;
  */
 class Negocio extends Model
 {
+    /** Disco donde se guarda el logo (ver config/filesystems.php). */
+    public const DISCO_LOGO = 'uploads';
+
     protected $table = 'negocio';
 
     protected $fillable = [
         'nombre', 'descripcion', 'telefono', 'email', 'direccion',
+        'color', // Sprint 7, HU1
+        'whatsapp', // Sprint 7, HU3
         ...self::REGLAS,
     ];
 
@@ -33,6 +40,7 @@ class Negocio extends Model
      * Así un negocio todavía no guardado ya tiene reglas válidas.
      */
     protected $attributes = [
+        'color' => ColoresDeMarca::POR_DEFECTO, // Sprint 7, HU1
         'intervalo_minutos' => 15,
         'anticipacion_minima_horas' => 2,
         'dias_maximos' => 30,
@@ -162,14 +170,59 @@ class Negocio extends Model
     }
 
     /**
-     * URL pública del logo (relativa, ej: /storage/logos/abc.png), o null si no hay logo.
+     * URL pública del logo (relativa, ej: /uploads/logos/abc.png), o null si no hay logo.
      *
      * Es relativa a propósito: así funciona igual con http o https y aunque
      * APP_URL no coincida exactamente con la dirección real del sitio.
-     * Requiere el enlace public/storage (php artisan storage:link).
+     * El archivo está en el disco "uploads" (dentro de la carpeta pública): no hace
+     * falta "php artisan storage:link" (Sprint 6, decisión 0022).
      */
     public function logoUrl(): ?string
     {
-        return $this->logo_path ? '/storage/'.ltrim($this->logo_path, '/') : null;
+        return $this->logo_path ? '/uploads/'.ltrim($this->logo_path, '/') : null;
+    }
+
+    /** URL pública de la foto de portada (Sprint 7, HU1), o null si no hay. */
+    public function portadaUrl(): ?string
+    {
+        return $this->portada_path ? '/uploads/'.ltrim($this->portada_path, '/') : null;
+    }
+
+    /** Clave del color de marca, siempre válida (si la guardada no existe, la de por defecto). */
+    public function colorMarca(): string
+    {
+        return ColoresDeMarca::existe($this->color) ? $this->color : ColoresDeMarca::POR_DEFECTO;
+    }
+
+    /** Variables CSS del color de marca, para el <head> de todas las páginas. */
+    public function variablesCssMarca(): string
+    {
+        return ColoresDeMarca::variablesCss($this->colorMarca());
+    }
+
+    /** Color principal en #rrggbb (barra del navegador en el celular y PWA). */
+    public function colorHex(): string
+    {
+        return ColoresDeMarca::hex($this->colorMarca());
+    }
+
+    /**
+     * Link "Cómo llegar" (Sprint 7, HU2, decisión D8): abre Google Maps con la dirección.
+     * Es un link común (gratis, sin clave de API ni mapa embebido). Null si no hay dirección.
+     */
+    public function comoLlegarUrl(): ?string
+    {
+        return $this->direccion
+            ? 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($this->direccion)
+            : null;
+    }
+
+    /**
+     * Link para que un visitante le escriba al negocio por WhatsApp con un mensaje listo
+     * (Sprint 7, HU3). Null si el negocio no cargó su WhatsApp.
+     */
+    public function whatsappUrl(): ?string
+    {
+        return WhatsApp::url($this->whatsapp, WhatsApp::textoConsulta($this));
     }
 }

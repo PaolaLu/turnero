@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Controllers\Admin\CompartirController;
+use App\Http\Controllers\Admin\EstadoDelSistemaController;
+use App\Http\Controllers\InstaladorController;
 use App\Http\Controllers\InvitacionController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PwaManifestController;
@@ -9,6 +12,10 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', function () {
     return view('welcome');
 })->name('inicio');
+
+// Instalador web (Sprint 6, HU2): solo mientras el sistema no está instalado.
+Route::get('/instalar', [InstaladorController::class, 'show'])->name('instalar');
+Route::post('/instalar', [InstaladorController::class, 'store'])->middleware('throttle:10,1')->name('instalar.guardar');
 
 // Manifest de la PWA (app instalable en celular y compu)
 Route::get('/manifest.webmanifest', PwaManifestController::class)->name('pwa.manifest');
@@ -42,6 +49,15 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::view('/feriados-y-cierres', 'admin.feriados-y-cierres')->name('feriados');
     Route::get('/profesionales/{profesional}/horario', fn (Profesional $profesional) => view('admin.horario-profesional', compact('profesional')))
         ->name('profesionales.horario');
+    // Estado del sistema (Sprint 6, HU1): revisión de la instalación y email de prueba.
+    Route::get('/estado', [EstadoDelSistemaController::class, 'show'])->name('estado');
+    Route::post('/estado/email-de-prueba', [EstadoDelSistemaController::class, 'emailDePrueba'])
+        ->middleware('throttle:3,1')->name('estado.email-prueba');
+    Route::post('/estado/actualizar', [EstadoDelSistemaController::class, 'actualizar'])->name('estado.actualizar');
+    // Compartir mi negocio (Sprint 7, HU4): link, código QR y cartel para imprimir.
+    Route::get('/compartir', [CompartirController::class, 'show'])->name('compartir');
+    Route::get('/compartir/qr.{formato}', [CompartirController::class, 'descargar'])->name('compartir.qr');
+    Route::get('/compartir/cartel', [CompartirController::class, 'cartel'])->name('compartir.cartel');
 });
 
 Route::middleware('auth')->group(function () {

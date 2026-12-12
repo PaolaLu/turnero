@@ -9,8 +9,8 @@
     </div>
 
     @unless ($adminAtiende)
-        <div class="bg-indigo-50 border border-indigo-100 rounded-lg p-4 flex flex-col sm:flex-row sm:items-center gap-3">
-            <p class="flex-1 text-sm text-indigo-900">¿Vos también atendés turnos? Sumate como profesional sin crear otra cuenta.</p>
+        <div class="bg-marca-50 border border-marca-100 rounded-lg p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+            <p class="flex-1 text-sm text-marca-900">¿Vos también atendés turnos? Sumate como profesional sin crear otra cuenta.</p>
             <x-secondary-button type="button" wire:click="yoTambienAtiendo" class="self-start sm:self-auto">Yo también atiendo</x-secondary-button>
         </div>
     @endunless
@@ -55,14 +55,14 @@
                 <legend class="block font-medium text-sm text-gray-700">Servicios que hace</legend>
                 @if ($serviciosActivos->isEmpty())
                     <p class="mt-1 text-sm text-gray-500">
-                        Todavía no hay servicios activos. Cargalos en <a href="{{ route('admin.servicios') }}" class="text-indigo-600 hover:text-indigo-800">Servicios</a>.
+                        Todavía no hay servicios activos. Cargalos en <a href="{{ route('admin.servicios') }}" class="text-marca-600 hover:text-marca-800">Servicios</a>.
                     </p>
                 @else
                     <div class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
                         @foreach ($serviciosActivos as $servicio)
-                            <label wire:key="elegir-servicio-{{ $servicio->id }}" class="flex items-center gap-2 rounded-md border border-gray-200 px-3 py-2 cursor-pointer has-[:checked]:border-indigo-300 has-[:checked]:bg-indigo-50">
+                            <label wire:key="elegir-servicio-{{ $servicio->id }}" class="flex items-center gap-2 rounded-md border border-gray-200 px-3 py-2 cursor-pointer has-[:checked]:border-marca-300 has-[:checked]:bg-marca-50">
                                 <input type="checkbox" value="{{ $servicio->id }}" wire:model="serviciosElegidos"
-                                       class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                                       class="rounded border-gray-300 text-marca-600 focus:ring-marca-500">
                                 <span class="text-sm text-gray-800">{{ $servicio->nombre }}</span>
                                 <span class="ms-auto text-xs text-gray-500">{{ $servicio->duracionTexto() }}</span>
                             </label>
@@ -92,7 +92,7 @@
                         <p class="font-medium {{ $profesional->activo ? 'text-gray-900' : 'text-gray-400' }}">
                             {{ $profesional->user->name }}
                             @if ($profesional->esDelAdmin())
-                                <span class="ms-1 rounded bg-indigo-100 px-1.5 py-0.5 text-xs font-normal text-indigo-700">Admin</span>
+                                <span class="ms-1 rounded bg-marca-100 px-1.5 py-0.5 text-xs font-normal text-marca-700">Admin</span>
                             @endif
                             @unless ($profesional->activo)
                                 <span class="ms-1 rounded bg-gray-200 px-1.5 py-0.5 text-xs font-normal text-gray-600">Inactivo</span>
@@ -110,16 +110,16 @@
 
                     <div class="flex flex-col items-end gap-2 text-sm">
                         <button type="button" wire:click="editar({{ $profesional->id }})"
-                                class="font-medium text-indigo-600 hover:text-indigo-800">Editar</button>
+                                class="font-medium text-marca-600 hover:text-marca-800">Editar</button>
                         <a href="{{ route('admin.profesionales.horario', $profesional) }}"
-                           class="font-medium text-indigo-600 hover:text-indigo-800">Horario</a>
+                           class="font-medium text-marca-600 hover:text-marca-800">Horario</a>
                         <button type="button" wire:click="alternarActivo({{ $profesional->id }})"
                                 class="font-medium {{ $profesional->activo ? 'text-gray-500 hover:text-red-600' : 'text-green-700 hover:text-green-900' }}">
                             {{ $profesional->activo ? 'Desactivar' : 'Activar' }}
                         </button>
                         @if (! $profesional->esDelAdmin() && $profesional->activo)
                             <button type="button" wire:click="reenviarInvitacion({{ $profesional->id }})"
-                                    class="text-gray-500 hover:text-indigo-700">Reenviar invitación</button>
+                                    class="text-gray-500 hover:text-marca-700">Reenviar invitación</button>
                         @endif
                     </div>
                 </li>

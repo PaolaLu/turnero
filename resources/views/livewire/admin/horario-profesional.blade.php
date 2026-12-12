@@ -4,16 +4,16 @@
     <section class="bg-white shadow sm:rounded-lg p-4 sm:p-6 space-y-3">
         <h3 class="text-lg font-medium text-gray-900">¿Cuándo atiende?</h3>
 
-        <label class="flex items-start gap-3 rounded-md border border-gray-200 p-3 cursor-pointer has-[:checked]:border-indigo-300 has-[:checked]:bg-indigo-50">
-            <input type="radio" wire:model.live="horarioPropio" value="0" name="tipo-horario" class="mt-1 text-indigo-600 focus:ring-indigo-500">
+        <label class="flex items-start gap-3 rounded-md border border-gray-200 p-3 cursor-pointer has-[:checked]:border-marca-300 has-[:checked]:bg-marca-50">
+            <input type="radio" wire:model.live="horarioPropio" value="0" name="tipo-horario" class="mt-1 text-marca-600 focus:ring-marca-500">
             <span>
                 <span class="block font-medium text-gray-900">Igual que el negocio</span>
                 <span class="block text-sm text-gray-500">Atiende en todo el horario de atención. Si cambiás el horario del negocio, se actualiza solo.</span>
             </span>
         </label>
 
-        <label class="flex items-start gap-3 rounded-md border border-gray-200 p-3 cursor-pointer has-[:checked]:border-indigo-300 has-[:checked]:bg-indigo-50">
-            <input type="radio" wire:model.live="horarioPropio" value="1" name="tipo-horario" class="mt-1 text-indigo-600 focus:ring-indigo-500">
+        <label class="flex items-start gap-3 rounded-md border border-gray-200 p-3 cursor-pointer has-[:checked]:border-marca-300 has-[:checked]:bg-marca-50">
+            <input type="radio" wire:model.live="horarioPropio" value="1" name="tipo-horario" class="mt-1 text-marca-600 focus:ring-marca-500">
             <span>
                 <span class="block font-medium text-gray-900">Horario propio</span>
                 <span class="block text-sm text-gray-500">Elegís los días y las franjas, siempre dentro del horario del negocio.</span>

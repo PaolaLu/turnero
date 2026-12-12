@@ -1,7 +1,7 @@
 {{-- Reservar turno (Sprint 3, HU3). Mobile-first: una columna, botones grandes para el dedo. --}}
 @php
-    $boton = 'w-full text-left rounded-lg border px-4 py-3 bg-white hover:border-indigo-500 hover:bg-indigo-50 focus:outline-none focus:ring-2 focus:ring-indigo-500';
-    $chip = 'rounded-lg border px-3 py-3 text-center bg-white hover:border-indigo-500 hover:bg-indigo-50 focus:outline-none focus:ring-2 focus:ring-indigo-500';
+    $boton = 'w-full text-left rounded-lg border px-4 py-3 bg-white hover:border-marca-500 hover:bg-marca-50 focus:outline-none focus:ring-2 focus:ring-marca-500';
+    $chip = 'rounded-lg border px-3 py-3 text-center bg-white hover:border-marca-500 hover:bg-marca-50 focus:outline-none focus:ring-2 focus:ring-marca-500';
     // Paso actual (1 a 5) para el encabezado
     $paso = match (true) {
         ! $servicio => 1,
@@ -38,7 +38,7 @@
             @endif
 
             <div class="flex flex-col sm:flex-row gap-3">
-                <a href="{{ route('mis-turnos') }}" class="inline-flex justify-center px-4 py-3 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-700">Ver mis turnos</a>
+                <a href="{{ route('mis-turnos') }}" class="inline-flex justify-center px-4 py-3 rounded-lg bg-marca-600 text-white font-semibold hover:bg-marca-700">Ver mis turnos</a>
                 <button type="button" wire:click="otraReserva" class="inline-flex justify-center px-4 py-3 rounded-lg border border-gray-300 bg-white font-semibold text-gray-800 hover:bg-gray-50">Reservar otro turno</button>
             </div>
         </section>
@@ -46,7 +46,7 @@
         <section class="bg-white shadow sm:rounded-lg p-4 sm:p-6">
             <p class="text-gray-800">Ya tenés {{ $negocio->turnos_futuros_maximo }} {{ $negocio->turnos_futuros_maximo === 1 ? 'turno reservado' : 'turnos reservados' }}, que es el máximo.</p>
             <p class="mt-1 text-sm text-gray-600">Vas a poder reservar otro cuando pase alguno o si cancelás uno.</p>
-            <a href="{{ route('mis-turnos') }}" class="mt-3 inline-block text-sm font-medium text-indigo-600 hover:text-indigo-800">Ver mis turnos</a>
+            <a href="{{ route('mis-turnos') }}" class="mt-3 inline-block text-sm font-medium text-marca-600 hover:text-marca-800">Ver mis turnos</a>
         </section>
     @elseif ($servicios->isEmpty())
         <section class="bg-white shadow sm:rounded-lg p-4 sm:p-6">
@@ -59,11 +59,11 @@
         <section class="bg-white shadow sm:rounded-lg p-4 sm:p-6 space-y-4">
             <div class="flex items-center justify-between gap-4">
                 <div>
-                    <p class="text-xs font-medium uppercase tracking-wide text-indigo-600">Paso {{ $paso }} de 5</p>
+                    <p class="text-xs font-medium uppercase tracking-wide text-marca-600">Paso {{ $paso }} de 5</p>
                     <h3 class="text-lg font-semibold text-gray-900">{{ $titulos[$paso] }}</h3>
                 </div>
                 @if ($paso > 1)
-                    <button type="button" wire:click="volver" class="text-sm font-medium text-indigo-600 hover:text-indigo-800">&larr; Volver</button>
+                    <button type="button" wire:click="volver" class="text-sm font-medium text-marca-600 hover:text-marca-800">&larr; Volver</button>
                 @endif
             </div>
 
@@ -166,7 +166,7 @@
                             </div>
                         @endunless
                         <button type="button" wire:click="confirmar" wire:loading.attr="disabled"
-                                class="w-full inline-flex justify-center px-4 py-3 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-700 disabled:opacity-50">
+                                class="w-full inline-flex justify-center px-4 py-3 rounded-lg bg-marca-600 text-white font-semibold hover:bg-marca-700 disabled:opacity-50">
                             Confirmar turno
                         </button>
                     </div>

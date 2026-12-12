@@ -6,8 +6,8 @@
     <legend class="block font-medium text-sm text-gray-700">{{ $pregunta }}</legend>
     <div class="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-2">
         @foreach (\App\Models\Bloqueo::TIPOS as $valor => $texto)
-            <label class="flex items-center gap-2 rounded-md border px-3 py-2 text-sm cursor-pointer {{ $tipo === $valor ? 'border-indigo-500 bg-indigo-50' : 'border-gray-300' }}">
-                <input type="radio" wire:model.live="tipo" value="{{ $valor }}" class="text-indigo-600 focus:ring-indigo-500">
+            <label class="flex items-center gap-2 rounded-md border px-3 py-2 text-sm cursor-pointer {{ $tipo === $valor ? 'border-marca-500 bg-marca-50' : 'border-gray-300' }}">
+                <input type="radio" wire:model.live="tipo" value="{{ $valor }}" class="text-marca-600 focus:ring-marca-500">
                 {{ $texto }}
             </label>
         @endforeach
