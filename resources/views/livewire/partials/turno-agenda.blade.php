@@ -27,13 +27,13 @@
         <p class="text-xs {{ $esAdmin && $turno->senaADevolver($negocio) ? 'text-sky-800 font-medium' : 'text-gray-600' }}">
             {{ $turno->senaADevolver($negocio) ? 'Corresponde devolver la seña de '.$turno->senaTexto().'.' : 'La seña de '.$turno->senaTexto().' queda para el negocio.' }}
             @if ($esAdmin && $turno->senaADevolver($negocio))
-                <button type="button" wire:click="devolverSena({{ $turno->id }})" wire:confirm="¿Devolverle {{ $turno->senaTexto() }} a {{ $turno->cliente->name }} por Mercado Pago?" class="font-semibold underline">Devolver seña</button>
+                <button type="button" wire:click="devolverSena({{ $turno->id }})" wire:confirm="¿Ya le devolviste {{ $turno->senaTexto() }} a {{ $turno->cliente->name }}?" class="font-semibold underline">Ya la devolví</button>
             @endif
         </p>
     @elseif ($turno->senaPagada())
-        <p class="text-xs font-medium text-green-800">Seña pagada {{ $turno->senaTexto() }} con Mercado Pago. Resta {{ $turno->restoTexto() }}.</p>
+        <p class="text-xs font-medium text-green-800">Seña pagada {{ $turno->senaTexto() }}. Resta {{ $turno->restoTexto() }}.</p>
     @elseif ($turno->esperandoPago())
-        <p class="text-xs text-amber-800">Seña de {{ $turno->senaTexto() }} sin pagar. Si no paga antes de las {{ $turno->sena_vence_at->format('H:i') }}, el horario se libera solo.</p>
+        <p class="text-xs text-amber-800">Seña de {{ $turno->senaTexto() }} sin registrar.</p>
     @endif
     @if (($faltas[$turno->cliente_id] ?? 0) > 0)
         {{-- Sprint 8, HU1 (D10): cuántas veces no vino este cliente, en cualquier turno --}}

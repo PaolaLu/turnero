@@ -92,7 +92,7 @@ class ReservaDeTurnos
         });
 
         // Email al cliente (Sprint 4, HU3), fuera de la transacción: solo si la reserva quedó guardada.
-        // Con seña, los emails salen recién cuando paga (App\Services\PagoDeSena).
+        // Con seña, los emails salen recién cuando el negocio registra que la recibió (Sprint 9).
         if (! $turno->esperandoPago()) {
             $turno->avisarAlCliente($turno->estaPendiente() ? TurnoActualizado::PENDIENTE : TurnoActualizado::RESERVADO);
             $turno->avisarAlNegocio($turno->estaPendiente() ? AvisoAlNegocio::PARA_APROBAR : AvisoAlNegocio::NUEVO);

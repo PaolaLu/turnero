@@ -42,7 +42,7 @@ class TurnoActualizado extends AvisoDelNegocio
     /** No pagó la seña a tiempo y el turno se canceló solo (Sprint 8, HU4). */
     public const SENA_VENCIDA = 'sena_vencida';
 
-    /** El negocio le devolvió la seña por Mercado Pago (Sprint 8, HU5). */
+    /** El negocio le devolvió la seña (Sprint 8, HU5; desde el Sprint 9 la devolución se hace a mano). */
     public const SENA_DEVUELTA = 'sena_devuelta';
 
     public const TIPOS = [
@@ -79,7 +79,7 @@ class TurnoActualizado extends AvisoDelNegocio
             self::RECHAZADO => ["No pudimos darte el turno del {$cuando}", 'Lo sentimos: el negocio no puede atenderte en ese horario. Podés pedir otro.'],
             self::CANCELADO_POR_NEGOCIO => ["Turno cancelado: {$cuando}", 'El negocio tuvo que cancelar tu turno. Disculpá las molestias. Podés reservar otro.'],
             self::CANCELADO_POR_CLIENTE => ["Cancelaste tu turno: {$cuando}", 'Cancelaste tu turno. El horario quedó libre. Si querés, podés reservar otro.'],
-            self::SENA_DEVUELTA => ["Te devolvimos la seña del turno del {$cuando}", 'Te devolvimos la seña de '.$turno->senaTexto().' por Mercado Pago. Puede tardar unos días en verse en tu tarjeta o cuenta, según el medio con el que pagaste.'],
+            self::SENA_DEVUELTA => ["Te devolvimos la seña del turno del {$cuando}", 'Te devolvimos la seña de '.$turno->senaTexto().'. Si no la ves en tu cuenta, comunicate con el negocio.'],
             self::SENA_VENCIDA => ["Se venció el tiempo para pagar la seña: {$cuando}", 'No recibimos el pago de la seña a tiempo, así que el horario quedó libre. Si todavía lo querés, podés reservar de nuevo.'],
         };
 
@@ -95,7 +95,7 @@ class TurnoActualizado extends AvisoDelNegocio
         // Sprint 8, HU5: qué pasa con la seña cuando se cancela.
         if (in_array($this->tipo, [self::CANCELADO_POR_CLIENTE, self::CANCELADO_POR_NEGOCIO, self::RECHAZADO], true) && $turno->senaPagada() && ! $turno->senaDevuelta()) {
             $mensaje->line($turno->senaADevolver($negocio)
-                ? 'Te vamos a devolver la seña de '.$turno->senaTexto().' por Mercado Pago.'
+                ? 'Te vamos a devolver la seña de '.$turno->senaTexto().'. El negocio se va a comunicar con vos para hacerlo.'
                 : 'La seña de '.$turno->senaTexto().' no se devuelve, según las reglas del negocio.');
         }
 

@@ -61,7 +61,7 @@ class AvisoAlNegocio extends AvisoDelNegocio
             $mensaje->line('**Antes era:** '.$turno->cuandoAnteriorTexto());
         }
         if ($turno->senaPagada()) {
-            $mensaje->line('**Seña pagada con Mercado Pago:** '.$turno->senaTexto()); // Sprint 8, HU4
+            $mensaje->line('**Seña pagada:** '.$turno->senaTexto()); // Sprint 8, HU4
         }
         $mensaje->line('**Cliente:** '.$cliente->name.' · '.($cliente->telefono ?: $cliente->email));
 

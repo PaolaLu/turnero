@@ -18,9 +18,9 @@
         {{-- Turno reservado --}}
         <section class="bg-white shadow sm:rounded-lg p-4 sm:p-6 space-y-4">
             @if ($turno->esperandoPago())
-                {{-- Sprint 8, HU4: falta pagar la seña --}}
-                <h3 class="text-lg font-semibold text-amber-700">Falta un paso: pagá la seña</h3>
-                <p class="text-sm text-gray-600">Te guardamos el horario hasta las <strong>{{ $turno->sena_vence_at->format('H:i') }}</strong>. Si no pagás antes, se libera.</p>
+                {{-- Sprint 8, HU4: falta la seña (Sprint 9: se paga por transferencia y el negocio la registra) --}}
+                <h3 class="text-lg font-semibold text-amber-700">Falta un paso: la seña</h3>
+                <p class="text-sm text-gray-600">Te guardamos el horario. El negocio confirma el turno cuando recibe la seña.</p>
             @elseif ($turno->estaPendiente())
                 <h3 class="text-lg font-semibold text-amber-700">Pedido de turno enviado</h3>
                 <p class="text-sm text-gray-600">El negocio lo tiene que confirmar. Lo vas a ver en "Mis turnos".</p>
@@ -43,9 +43,8 @@
 
             @if ($turno->esperandoPago())
                 <dl class="divide-y divide-gray-100 text-sm">
-                    <div class="py-2 flex justify-between gap-4"><dt class="text-gray-500">Seña a pagar ahora</dt><dd class="font-semibold text-right">{{ $turno->senaTexto() }}</dd></div>
+                    <div class="py-2 flex justify-between gap-4"><dt class="text-gray-500">Seña</dt><dd class="font-semibold text-right">{{ $turno->senaTexto() }}</dd></div>
                 </dl>
-                <a href="{{ route('sena.pagar', $turno) }}" class="inline-flex w-full justify-center px-4 py-3 rounded-lg bg-sky-500 text-white font-semibold hover:bg-sky-600">Pagar seña con Mercado Pago</a>
             @endif
 
             <div class="flex flex-col sm:flex-row gap-3">
@@ -174,8 +173,8 @@
                         @php $sena = $negocio->cobraSena() ? $negocio->senaPara($servicio->precio) : null; @endphp
                         @if ($sena)
                             {{-- Sprint 8, HU4 --}}
-                            <p class="text-sm text-gray-600">Precio: <span class="font-semibold text-gray-900">{{ $servicio->precioTexto() }}</span>. Para reservar pagás una seña de <span class="font-semibold text-gray-900">{{ \App\Models\Servicio::formatearPrecio($sena) }}</span> con Mercado Pago; el resto, en el local.</p>
-                            <p class="text-xs text-gray-500">Tenés {{ $negocio->sena_minutos_para_pagar }} minutos para pagar. @if ($negocio->sena_devolucion === \App\Models\Negocio::DEVOLVER_A_TIEMPO) Si cancelás a tiempo, te la devolvemos. @else La seña no se devuelve. @endif</p>
+                            <p class="text-sm text-gray-600">Precio: <span class="font-semibold text-gray-900">{{ $servicio->precioTexto() }}</span>. Para reservar pagás una seña de <span class="font-semibold text-gray-900">{{ \App\Models\Servicio::formatearPrecio($sena) }}</span>; el resto, en el local.</p>
+                            <p class="text-xs text-gray-500">@if ($negocio->sena_devolucion === \App\Models\Negocio::DEVOLVER_A_TIEMPO) Si cancelás a tiempo, te la devolvemos. @else La seña no se devuelve. @endif</p>
                         @elseif ($servicio->precioTexto())
                             <p class="text-sm text-gray-600">Precio: <span class="font-semibold text-gray-900">{{ $servicio->precioTexto() }}</span> (se abona en el local).</p>
                         @endif

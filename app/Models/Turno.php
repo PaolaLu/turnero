@@ -24,8 +24,8 @@ use Illuminate\Support\Facades\Notification;
  * - cancelado: lo canceló el cliente o el negocio. Libera el horario.
  * - completado: el cliente vino y fue atendido (Sprint 8, HU1). Lo marca el admin o el profesional.
  * - ausente: el cliente no vino (Sprint 8, HU1). Suma al contador "Faltó N veces".
- * - esperando_pago: reservó y tiene que pagar la seña con Mercado Pago antes de sena_vence_at
- *   (Sprint 8, HU4). Ocupa el horario; si no paga, el cron lo cancela y el horario se libera.
+ * - esperando_pago: reservó y falta la seña (Sprint 8, HU4). Ocupa el horario.
+ *   Desde el Sprint 9 la seña se paga por transferencia o depósito y el admin la registra a mano.
  */
 class Turno extends Model
 {
@@ -71,8 +71,8 @@ class Turno extends Model
         'inicio_anterior', 'reprogramado_por', 'reprogramado_at', // Sprint 5, HU4
         'reprogramaciones_cliente', // Sprint 5, HU5
         'marcado_por', 'marcado_at', // Sprint 8, HU1
-        'sena_monto', 'sena_vence_at', 'sena_pagada_at', 'mp_preferencia_id', 'mp_pago_id', // Sprint 8, HU4
-        'sena_devuelta_at', 'mp_devolucion_id', // Sprint 8, HU5
+        'sena_monto', 'sena_vence_at', 'sena_pagada_at', // Sprint 8, HU4
+        'sena_devuelta_at', // Sprint 8, HU5
     ];
 
     protected function casts(): array
@@ -395,6 +395,22 @@ class Turno extends Model
         return $negocio->sena_devolucion === Negocio::DEVOLVER_A_TIEMPO
             && $this->cancelado_at !== null
             && $this->cancelado_at->lte($this->inicio->subHours($negocio->horas_para_cancelar));
+    }
+
+    /**
+     * Anota que el negocio devolvió la seña (Sprint 9: la devolución se hace por fuera del sistema)
+     * y le avisa al cliente por email. Devuelve false si no correspondía (sin seña, ya devuelta o activo).
+     */
+    public function marcarSenaDevuelta(): bool
+    {
+        if (! $this->senaPagada() || $this->senaDevuelta() || ! $this->estaCancelado()) {
+            return false;
+        }
+
+        $this->update(['sena_devuelta_at' => now()]);
+        $this->avisarAlCliente(TurnoActualizado::SENA_DEVUELTA);
+
+        return true;
     }
 
     /** Señas pagadas de turnos cancelados, todavía sin devolver (el filtro fino lo hace senaADevolver). */

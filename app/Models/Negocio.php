@@ -19,17 +19,12 @@ class Negocio extends Model
 
     protected $table = 'negocio';
 
-    /** La credencial de Mercado Pago nunca sale en JSON ni en Livewire (Sprint 8, HU3). */
-    protected $hidden = ['mp_access_token', 'mp_webhook_secret'];
-
     protected $fillable = [
         'nombre', 'descripcion', 'telefono', 'email', 'direccion',
         'color', // Sprint 7, HU1
         'whatsapp', // Sprint 7, HU3
         ...self::REGLAS,
         ...self::REGLAS_SENA, // Sprint 8, HU3
-        'mp_access_token', 'mp_cuenta', 'mp_cuenta_prueba', 'mp_verificado_at',
-        'mp_webhook_secret', // Sprint 8, HU5
     ];
 
     /** Columnas de las reglas de reserva (Sprint 3, HU1). */
@@ -60,8 +55,6 @@ class Negocio extends Model
     ];
 
     public const OPCIONES_SENA_PORCENTAJE = [10 => '10 %', 20 => '20 %', 30 => '30 %', 50 => '50 %', 100 => '100 % (pago total)'];
-
-    public const OPCIONES_MINUTOS_PARA_PAGAR = [10 => '10 minutos', 15 => '15 minutos', 30 => '30 minutos', 60 => '1 hora'];
 
     public const DEVOLVER_A_TIEMPO = 'a_tiempo';
 
@@ -95,7 +88,6 @@ class Negocio extends Model
         'sena_porcentaje' => 30,
         'sena_minutos_para_pagar' => 15,
         'sena_devolucion' => self::DEVOLVER_A_TIEMPO,
-        'mp_cuenta_prueba' => false,
     ];
 
     /*
@@ -177,10 +169,6 @@ class Negocio extends Model
             'sena_porcentaje' => 'integer',
             'sena_monto' => 'decimal:2',
             'sena_minutos_para_pagar' => 'integer',
-            'mp_access_token' => 'encrypted', // cifrado con APP_KEY
-            'mp_webhook_secret' => 'encrypted',
-            'mp_cuenta_prueba' => 'boolean',
-            'mp_verificado_at' => 'immutable_datetime',
             'horas_para_cancelar' => 'integer',
             'turnos_futuros_maximo' => 'integer',
             'horas_recordatorio' => 'integer',
@@ -193,20 +181,24 @@ class Negocio extends Model
         return $this->confirmacion === self::CONFIRMACION_MANUAL;
     }
 
-    /** ¿Tiene credenciales de Mercado Pago que ya respondieron bien? (Sprint 8, HU3) */
-    public function mercadoPagoConectado(): bool
+    /**
+     * ¿Ya cargó los datos para que el cliente le transfiera la seña?
+     * Sprint 9, paso 1: Mercado Pago se quitó y los datos (alias, CBU/CVU) llegan en el paso 2.
+     * Hasta entonces devuelve false, así ningún turno queda esperando una seña que no se puede pagar.
+     */
+    public function tieneDatosParaTransferir(): bool
     {
-        return filled($this->mp_access_token) && $this->mp_verificado_at !== null;
+        return false;
     }
 
-    /** ¿Se cobra seña al reservar? Hace falta la regla y Mercado Pago conectado. */
+    /** ¿Se cobra seña al reservar? Hace falta la regla y los datos para transferir (Sprint 9). */
     public function cobraSena(): bool
     {
-        return $this->sena_tipo !== self::SENA_NINGUNA && $this->mercadoPagoConectado();
+        return $this->sena_tipo !== self::SENA_NINGUNA && $this->tieneDatosParaTransferir();
     }
 
     /**
-     * Seña para un precio, en pesos enteros (Mercado Pago cobra con centavos, pero así es más claro).
+     * Seña para un precio, en pesos enteros (sin centavos: así es más claro para todos).
      * Null si no se cobra seña o el servicio no tiene precio. Un monto fijo nunca pasa el precio.
      */
     public function senaPara(mixed $precio): ?int

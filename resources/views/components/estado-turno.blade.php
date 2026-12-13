@@ -24,7 +24,7 @@
         ],
         // Sprint 8, HU4
         $turno->estado === Turno::ESPERANDO_PAGO => [
-            $esCliente ? 'Falta pagar la seña' : 'Esperando pago',
+            $esCliente ? 'Falta la seña' : 'Esperando seña',
             'bg-amber-100 text-amber-900', 'currency-dollar',
         ],
         $turno->estado === Turno::COMPLETADO => ['Atendido', 'bg-marca-100 text-marca-800', 'check-circle'],

@@ -35,7 +35,7 @@ class MisTurnos extends Component
 
     public ?string $errorCambio = null;
 
-    /** Mensaje que deja la vuelta de Mercado Pago (Sprint 8, HU4). */
+    /** Mensaje que deja otra pantalla al volver a Mis turnos (por ejemplo, después de reservar). */
     public function mount(): void
     {
         $this->aviso = session('aviso');

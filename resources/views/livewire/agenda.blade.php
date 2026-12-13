@@ -40,8 +40,9 @@
                         \App\Models\Turno::CANCELADO_POR_VENCIMIENTO => 'Pagó tarde y el horario ya estaba ocupado.',
                         default => 'Lo canceló el negocio.',
                     } }}</p>
-                    <button type="button" wire:click="devolverSena({{ $turno->id }})" wire:confirm="¿Devolverle {{ $turno->senaTexto() }} a {{ $turno->cliente->name }} por Mercado Pago?"
-                            class="inline-flex items-center gap-1 text-sm font-semibold text-sky-700 hover:text-sky-900"><x-icono nombre="arrow-path" class="h-4 w-4" /> Devolver seña</button>
+                    <p class="text-xs text-gray-600">Devolvésela por transferencia o en efectivo y después tocá el botón: le avisamos por email.</p>
+                    <button type="button" wire:click="devolverSena({{ $turno->id }})" wire:confirm="¿Ya le devolviste {{ $turno->senaTexto() }} a {{ $turno->cliente->name }}?"
+                            class="inline-flex items-center gap-1 text-sm font-semibold text-sky-700 hover:text-sky-900"><x-icono nombre="check-circle" class="h-4 w-4" /> Ya la devolví</button>
                 </article>
             @endforeach
         </section>

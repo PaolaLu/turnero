@@ -2,7 +2,6 @@
 
 namespace App\Livewire;
 
-use App\Exceptions\MercadoPagoError;
 use App\Exceptions\ReservaRechazada;
 use App\Models\Bloqueo;
 use App\Models\Negocio;
@@ -11,7 +10,6 @@ use App\Models\Turno;
 use App\Services\Disponibilidad;
 use App\Services\GrillaDeAgenda;
 use App\Services\ListaDeEspera;
-use App\Services\PagoDeSena;
 use App\Services\ReservaDeTurnos;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -159,24 +157,19 @@ class Agenda extends Component
         }
     }
 
-    /** Botón "Devolver seña" (Sprint 8, HU5, solo admin): devuelve el pago completo por Mercado Pago. */
-    public function devolverSena(int $id, PagoDeSena $pagos): void
+    /**
+     * Botón "Ya la devolví" (Sprint 8, HU5, solo admin). Desde el Sprint 9 la plata se devuelve
+     * por fuera del sistema (transferencia o efectivo); acá solo se anota y se avisa al cliente.
+     */
+    public function devolverSena(int $id): void
     {
         $turno = $this->turnoDelAdmin($id);
 
-        if (! $turno?->senaPagada() || $turno->senaDevuelta() || ! $turno->estaCancelado()) {
+        if (! $turno?->marcarSenaDevuelta()) {
             return;
         }
 
-        try {
-            $pagos->devolver($turno);
-        } catch (MercadoPagoError $e) {
-            $this->aviso = 'No se pudo devolver la seña: '.$e->getMessage();
-
-            return;
-        }
-
-        $this->aviso = 'Listo: le devolvimos a '.$turno->cliente->name.' la seña de '.$turno->senaTexto().' y le avisamos por email.';
+        $this->aviso = 'Listo: anotamos que le devolviste a '.$turno->cliente->name.' la seña de '.$turno->senaTexto().' y le avisamos por email.';
     }
 
     /** Botón "Atendido" (Sprint 8, HU1): admin en cualquier turno, profesional en los suyos. */
