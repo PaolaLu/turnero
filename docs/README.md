@@ -48,3 +48,8 @@ Una decisión aceptada no se borra: si cambia, se escribe una nueva que la reemp
 | [0032](decisiones/0032-whatsapp-con-links-wa-me.md) | WhatsApp con links wa.me y mensajes listos | Aceptada |
 | [0033](decisiones/0033-codigo-qr-en-el-servidor.md) | Compartir el negocio con link y código QR generado en el servidor | Aceptada |
 | [0034](decisiones/0034-agenda-en-columnas.md) | Agenda del día con una columna por profesional | Aceptada |
+| [0035](decisiones/0035-estados-atendido-y-no-vino.md) | Estados "Atendido" y "No vino" marcados a mano | Aceptada |
+| [0036](decisiones/0036-lista-de-espera.md) | Lista de espera por servicio y día, con aviso por email | Aceptada |
+| [0037](decisiones/0037-cobro-de-senas-con-mercado-pago.md) | Cobro de señas: credenciales de Mercado Pago de cada negocio y regla de seña | Aceptada |
+| [0038](decisiones/0038-reserva-con-sena.md) | Reserva con seña: Checkout Pro, turno "esperando pago" y vencimiento | Aceptada |
+| [0039](decisiones/0039-avisos-y-devolucion-de-senas.md) | Avisos de pago de Mercado Pago y devolución de la seña | Aceptada |
