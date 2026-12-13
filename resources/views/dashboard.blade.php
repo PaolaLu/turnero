@@ -21,6 +21,7 @@
         $accesos[] = ['admin.profesionales', 'user-group', 'Profesionales', 'Quién atiende y en qué horario.'];
         $accesos[] = ['admin.feriados', 'flag', 'Feriados y cierres', 'Días en que el negocio no abre.'];
         $accesos[] = ['admin.compartir', 'qr-code', 'Compartir mi negocio', 'Tu link, código QR y cartel para imprimir.'];
+        $accesos[] = ['admin.senas', 'currency-dollar', 'Cobro de señas', 'Cobrá una seña con Mercado Pago al reservar.'];
     }
 
     // Sprint 8, HU1: turnos de días anteriores sin marcar "Atendido" o "No vino".

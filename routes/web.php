@@ -58,6 +58,8 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::get('/compartir', [CompartirController::class, 'show'])->name('compartir');
     Route::get('/compartir/qr.{formato}', [CompartirController::class, 'descargar'])->name('compartir.qr');
     Route::get('/compartir/cartel', [CompartirController::class, 'cartel'])->name('compartir.cartel');
+    // Cobro de señas con Mercado Pago (Sprint 8, HU3).
+    Route::view('/senas', 'admin.cobro-de-senas')->name('senas');
 });
 
 Route::middleware('auth')->group(function () {
