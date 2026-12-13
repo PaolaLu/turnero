@@ -79,6 +79,24 @@
             </ul>
         @endif
 
+        {{-- Lista de espera del día (Sprint 8, HU2) --}}
+        @if ($esperas->isNotEmpty())
+            <details class="rounded-lg bg-marca-50 border border-marca-200 p-3 text-sm text-marca-900">
+                <summary class="cursor-pointer font-semibold">
+                    {{ $esperas->count() === 1 ? '1 persona espera' : $esperas->count().' personas esperan' }} un lugar este día
+                </summary>
+                <p class="mt-1 text-xs text-marca-800">Si se libera un horario, les llega un email solo. El primero que reserva se lo queda.</p>
+                <ul class="mt-2 space-y-1">
+                    @foreach ($esperas as $espera)
+                        <li wire:key="espera-{{ $espera->id }}">
+                            {{ $espera->cliente->name }} · {{ $espera->servicio->nombre }} con {{ $espera->conQuienTexto() }}
+                            @if ($espera->cliente->telefono) · {{ $espera->cliente->telefono }}@endif
+                        </li>
+                    @endforeach
+                </ul>
+            </details>
+        @endif
+
         {{-- Lista / Columnas (Sprint 7, HU5) --}}
         <div class="flex items-center justify-between gap-3">
             <p class="text-sm text-gray-600">{{ $turnos->reject->estaCancelado()->count() }} {{ $turnos->reject->estaCancelado()->count() === 1 ? 'turno' : 'turnos' }}</p>

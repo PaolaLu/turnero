@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Exceptions\EsperaRechazada;
 use App\Exceptions\ReservaRechazada;
 use App\Models\HorarioAtencion;
 use App\Models\Negocio;
@@ -10,6 +11,7 @@ use App\Models\Servicio;
 use App\Models\Turno;
 use App\Models\User;
 use App\Services\Disponibilidad;
+use App\Services\ListaDeEspera;
 use App\Services\ReservaDeTurnos;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -22,6 +24,9 @@ use Livewire\Component;
  * 3) día, 4) hora, 5) resumen y confirmar. Se puede volver atrás sin perder lo elegido.
  *
  * Cada elección se valida contra lo que realmente se ofrece (no se confía en lo que manda el navegador).
+ *
+ * Sprint 8, HU2: en el paso del día (o si el día elegido se llenó) el cliente se puede anotar
+ * en la lista de espera de un día completo.
  */
 class ReservarTurno extends Component
 {
@@ -48,16 +53,39 @@ class ReservarTurno extends Component
     /** Teléfono que se pide antes de confirmar si el cliente no tiene uno cargado (Sprint 4, HU1). */
     public string $telefono = '';
 
+    /** Día que el cliente escribe para anotarse en la lista de espera (Sprint 8, HU2), "Y-m-d". */
+    public string $fechaEspera = '';
+
+    /** Resultado de anotarse: texto de confirmación o del motivo por el que no se pudo. */
+    public ?string $avisoEspera = null;
+
+    public bool $anotadoEnEspera = false;
+
     /**
      * Link directo desde la vidriera (Sprint 7, HU2): /reservar?servicio=3 arranca con
      * ese servicio ya elegido. Si el servicio no se ofrece, se ignora y empieza desde el paso 1.
+     *
+     * Sprint 8, HU2: el email de la lista de espera agrega &profesional=2 (opcional) y &dia=2026-12-14,
+     * para llegar directo a elegir la hora. Lo que no se ofrece se ignora.
      */
     public function mount(): void
     {
         $servicio = request()->integer('servicio');
 
-        if ($servicio > 0) {
-            $this->elegirServicio($servicio);
+        if ($servicio <= 0) {
+            return;
+        }
+
+        $this->elegirServicio($servicio);
+
+        if ($this->servicioId && request()->filled('dia')) {
+            $profesional = request()->integer('profesional');
+            if (! $this->profesional) {
+                $this->elegirProfesional($profesional > 0 ? (string) $profesional : self::CUALQUIERA);
+            }
+            if ($this->profesional) {
+                $this->elegirDia((string) request()->query('dia'));
+            }
         }
     }
 
@@ -83,7 +111,7 @@ class ReservarTurno extends Component
         }
 
         $this->profesional = $valor;
-        $this->reset('fecha', 'hora', 'aviso');
+        $this->reset('fecha', 'hora', 'aviso', 'fechaEspera', 'avisoEspera', 'anotadoEnEspera');
     }
 
     public function elegirDia(string $fecha): void
@@ -110,6 +138,7 @@ class ReservarTurno extends Component
     public function volver(): void
     {
         $this->aviso = null;
+        $this->reset('avisoEspera', 'anotadoEnEspera');
 
         match (true) {
             $this->hora !== null => $this->hora = null,
@@ -149,6 +178,41 @@ class ReservarTurno extends Component
         $this->turnoId = $turno->id;
     }
 
+    /**
+     * "Avisarme si se libera un lugar" (Sprint 8, HU2). Sin $fecha usa el día escrito en el
+     * formulario del paso 3; con $fecha, el día elegido que se quedó sin horarios (paso 4).
+     */
+    public function anotarEnEspera(ListaDeEspera $lista, ?string $fecha = null): void
+    {
+        $this->reset('avisoEspera', 'anotadoEnEspera');
+        $fecha ??= $this->fechaEspera;
+        $servicio = $this->servicio();
+
+        if (! $servicio || ! $this->profesional) {
+            return;
+        }
+
+        try {
+            $dia = CarbonImmutable::createFromFormat('!Y-m-d', $fecha);
+        } catch (\Throwable) {
+            $this->avisoEspera = 'Elegí un día.';
+
+            return;
+        }
+
+        try {
+            $espera = $lista->anotar(auth()->user(), $servicio, $this->profesionalElegido(), $dia);
+        } catch (EsperaRechazada $e) {
+            $this->avisoEspera = $e->getMessage();
+
+            return;
+        }
+
+        $this->anotadoEnEspera = true;
+        $this->avisoEspera = 'Listo: te anotamos en la lista de espera del '.$espera->diaTexto()
+            .'. Si se libera un lugar te llega un email. Lo ves en "Mis turnos".';
+    }
+
     /** Empezar otra reserva desde cero. */
     public function otraReserva(): void
     {
@@ -173,6 +237,9 @@ class ReservarTurno extends Component
             'dias' => $this->servicioId && $this->profesional && ! $this->fecha ? $this->dias() : collect(),
             'horarios' => $this->fecha && ! $this->hora ? $this->horarios() : collect(),
             'nombreProfesional' => $this->nombreProfesional(),
+            // Sprint 8, HU2: fechas posibles para la lista de espera.
+            'esperaDesde' => CarbonImmutable::today()->toDateString(),
+            'esperaHasta' => CarbonImmutable::today()->addDays($negocio->dias_maximos)->toDateString(),
         ]);
     }
 

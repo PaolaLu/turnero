@@ -64,6 +64,30 @@
         @endif
     </section>
 
+    {{-- Sprint 8, HU2: lista de espera --}}
+    @if ($esperas->isNotEmpty())
+        <section class="space-y-3">
+            <h3 class="text-lg font-semibold text-gray-900">En lista de espera</h3>
+            <p class="text-sm text-gray-600">Si se libera un lugar, te llega un email. El primero que reserva se lo queda.</p>
+            <ul class="bg-white shadow sm:rounded-lg divide-y divide-gray-100">
+                @foreach ($esperas as $espera)
+                    <li wire:key="espera-{{ $espera->id }}" class="p-4 flex items-start justify-between gap-4">
+                        <div class="min-w-0">
+                            <p class="text-sm font-medium text-gray-900">{{ $espera->diaTexto() }}</p>
+                            <p class="text-sm text-gray-600">{{ $espera->servicio->nombre }} con {{ $espera->conQuienTexto() }}</p>
+                            @if ($espera->avisado_at)
+                                <p class="text-xs text-marca-700">Te avisamos que se liberó un lugar ({{ $espera->avisado_at->format('j/n H:i') }}).</p>
+                            @endif
+                        </div>
+                        <button type="button" wire:click="borrarEspera({{ $espera->id }})"
+                                wire:confirm="¿Salir de la lista de espera del {{ $espera->diaTexto() }}?"
+                                class="shrink-0 inline-flex items-center gap-1 text-sm font-medium text-red-600 hover:text-red-800"><x-icono nombre="trash" class="h-4 w-4" /> Borrarme</button>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     @if ($anteriores->isNotEmpty())
         <section class="space-y-3">
             <h3 class="text-lg font-semibold text-gray-900">Anteriores y cancelados</h3>

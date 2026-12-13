@@ -85,6 +85,9 @@ class ReservaDeTurnos
         $turno->avisarAlCliente($turno->estaPendiente() ? TurnoActualizado::PENDIENTE : TurnoActualizado::RESERVADO);
         $turno->avisarAlNegocio($turno->estaPendiente() ? AvisoAlNegocio::PARA_APROBAR : AvisoAlNegocio::NUEVO);
 
+        // Sprint 8, HU2: si estaba en la lista de espera de ese día, ya no hace falta.
+        app(ListaDeEspera::class)->quitarAlReservar($turno);
+
         return $turno;
     }
 
@@ -155,6 +158,12 @@ class ReservaDeTurnos
 
         $turno->refresh();
         $turno->avisarAlCliente(TurnoActualizado::REPROGRAMADO);
+
+        // Sprint 8, HU2: el horario de antes quedó libre (lista de espera de ese día) y,
+        // si el cliente esperaba lugar en el día nuevo, ya no hace falta.
+        $listaDeEspera = app(ListaDeEspera::class);
+        $listaDeEspera->quitarAlReservar($turno);
+        $listaDeEspera->avisarLugarLiberado($turno->inicio_anterior);
 
         // HU5: si lo cambió el cliente, el negocio se entera (según la regla de avisos).
         if ($por === Turno::CANCELADO_POR_CLIENTE) {

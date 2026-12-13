@@ -131,11 +131,24 @@
                             @endforeach
                         </div>
                     @endif
+                    @if ($negocio->lista_de_espera)
+                        @include('livewire.partials.lista-de-espera-reserva')
+                    @endif
                     @break
 
                 @case(4)
                     @if ($horarios->isEmpty())
                         <p class="text-sm text-gray-600">Ya no quedan horarios libres ese día. Volvé y elegí otro.</p>
+                        {{-- Sprint 8, HU2: el día se llenó mientras elegía --}}
+                        @if ($negocio->lista_de_espera)
+                            @if ($avisoEspera)
+                                <p @class(['rounded-lg p-3 text-sm', 'bg-green-50 border border-green-200 text-green-800' => $anotadoEnEspera, 'bg-amber-50 border border-amber-200 text-amber-800' => ! $anotadoEnEspera]) role="status">{{ $avisoEspera }}</p>
+                            @endif
+                            @unless ($anotadoEnEspera)
+                                <button type="button" wire:click="anotarEnEspera('{{ $this->fecha }}')"
+                                        class="inline-flex items-center gap-1 text-sm font-semibold text-marca-600 hover:text-marca-800"><x-icono nombre="clock" class="h-4 w-4" /> Avisarme si se libera un lugar ese día</button>
+                            @endunless
+                        @endif
                     @else
                         <div class="grid grid-cols-4 sm:grid-cols-6 gap-2">
                             @foreach ($horarios as $h)

@@ -33,6 +33,7 @@ class Negocio extends Model
         'horas_recordatorio', // Sprint 4, HU4
         'avisos_negocio', // Sprint 4, HU5
         'reprogramaciones_cliente', // Sprint 5, HU5
+        'lista_de_espera', // Sprint 8, HU2
     ];
 
     /**
@@ -52,6 +53,7 @@ class Negocio extends Model
         'horas_recordatorio' => 24,
         'avisos_negocio' => self::AVISAR_AMBOS,
         'reprogramaciones_cliente' => 2,
+        'lista_de_espera' => true, // Sprint 8, HU2
     ];
 
     /*
@@ -128,6 +130,7 @@ class Negocio extends Model
             'anticipacion_minima_horas' => 'integer',
             'dias_maximos' => 'integer',
             'cliente_puede_cancelar' => 'boolean',
+            'lista_de_espera' => 'boolean',
             'horas_para_cancelar' => 'integer',
             'turnos_futuros_maximo' => 'integer',
             'horas_recordatorio' => 'integer',

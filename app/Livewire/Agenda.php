@@ -9,6 +9,7 @@ use App\Models\Profesional;
 use App\Models\Turno;
 use App\Services\Disponibilidad;
 use App\Services\GrillaDeAgenda;
+use App\Services\ListaDeEspera;
 use App\Services\ReservaDeTurnos;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -324,6 +325,10 @@ class Agenda extends Component
             'miProfesionalId' => auth()->user()->profesional?->id,
             // Cuántas veces faltó cada cliente del día (Sprint 8, HU1, D10).
             'faltas' => Turno::faltasPorCliente($turnos->pluck('cliente_id')),
+            // Lista de espera de ese día (Sprint 8, HU2): el admin la de todos (o la del filtro), el profesional la suya.
+            'esperas' => app(ListaDeEspera::class)->delDia($dia, $esAdmin
+                ? ($this->profesionalId !== '' ? (int) $this->profesionalId : null)
+                : (auth()->user()->profesional?->id ?? 0)),
             'turnos' => $turnos,
             'pendientes' => $pendientes,
             'profesionales' => $esAdmin ? Profesional::with('user')->orderBy('id')->get() : collect(),

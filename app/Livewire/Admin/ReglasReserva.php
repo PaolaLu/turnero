@@ -36,6 +36,9 @@ class ReglasReserva extends Component
 
     public int $reprogramaciones_cliente = 2;
 
+    /** Sprint 8, HU2: el cliente se puede anotar en la lista de espera de un día completo. */
+    public bool $lista_de_espera = true;
+
     public function mount(): void
     {
         $this->fill(Negocio::actual()->only(Negocio::REGLAS));
@@ -55,6 +58,7 @@ class ReglasReserva extends Component
             'horas_recordatorio' => ['required', 'integer', Rule::in(array_keys(Negocio::OPCIONES_RECORDATORIO))],
             'avisos_negocio' => ['required', Rule::in(array_keys(Negocio::OPCIONES_AVISOS_NEGOCIO))],
             'reprogramaciones_cliente' => ['required', 'integer', Rule::in(array_keys(Negocio::OPCIONES_REPROGRAMACIONES))],
+            'lista_de_espera' => ['boolean'],
         ];
     }
 

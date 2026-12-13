@@ -2,6 +2,7 @@
 
 use App\Notifications\EmailDePrueba;
 use App\Services\EstadoDelSistema;
+use App\Services\ListaDeEspera;
 use App\Services\Recordatorios;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Notification;
@@ -34,6 +35,9 @@ Schedule::command('turnero:recordatorios')->everyFifteenMinutes()->withoutOverla
 // Es una función (no un comando aparte): anda aunque el servidor no permita lanzar procesos.
 Schedule::call(fn () => EstadoDelSistema::registrarLatido())->everyMinute()->name('latido-del-cron');
 
+// Lista de espera (Sprint 8, HU2): borra las anotaciones de días que ya pasaron.
+Schedule::command('turnero:limpiar-esperas')->dailyAt('03:00');
+
 // Borra los envíos fallidos de hace más de 30 días, para que la tabla no crezca sin fin.
 Schedule::command('queue:prune-failed', ['--hours=720'])->daily();
 
@@ -62,6 +66,11 @@ Artisan::command('turnero:recordatorios', function (Recordatorios $recordatorios
     $cantidad = $recordatorios->enviarPendientes();
     $this->info($cantidad === 1 ? '1 recordatorio puesto en la cola.' : "{$cantidad} recordatorios puestos en la cola.");
 })->purpose('Pone en la cola los recordatorios de los turnos que se acercan');
+
+Artisan::command('turnero:limpiar-esperas', function (ListaDeEspera $lista) {
+    $cantidad = $lista->limpiarVencidas();
+    $this->info($cantidad === 1 ? '1 anotación vencida borrada.' : "{$cantidad} anotaciones vencidas borradas.");
+})->purpose('Borra las anotaciones de la lista de espera de días que ya pasaron (Sprint 8)');
 
 Artisan::command('turnero:estado', function (EstadoDelSistema $estado) {
     $estilos = [EstadoDelSistema::OK => 'info', EstadoDelSistema::AVISO => 'comment', EstadoDelSistema::ERROR => 'error'];

@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\Role;
 use App\Notifications\AvisoAlNegocio;
 use App\Notifications\TurnoActualizado;
+use App\Services\ListaDeEspera;
 use Carbon\CarbonImmutable;
 use Database\Factories\TurnoFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -212,6 +213,9 @@ class Turno extends Model
         if ($por === self::CANCELADO_POR_CLIENTE) {
             $this->avisarAlNegocio(AvisoAlNegocio::CANCELADO_POR_CLIENTE);
         }
+
+        // Sprint 8, HU2: el horario quedó libre, avisar a la lista de espera de ese día.
+        app(ListaDeEspera::class)->avisarLugarLiberado($this->inicio);
 
         $this->avisarAlCliente(match (true) {
             $por === self::CANCELADO_POR_CLIENTE => TurnoActualizado::CANCELADO_POR_CLIENTE,
