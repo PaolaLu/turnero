@@ -28,6 +28,16 @@
                     <x-estado-turno :turno="$turno" para="cliente" />
                 </div>
 
+                {{-- Sprint 8, HU4: seña --}}
+                @if ($turno->esperandoPago())
+                    <div class="rounded-lg bg-amber-50 border border-amber-200 p-3 space-y-2">
+                        <p class="text-sm text-amber-900">Para confirmar el turno, pagá la seña de <strong>{{ $turno->senaTexto() }}</strong> antes de las <strong>{{ $turno->sena_vence_at->format('H:i') }}</strong>. Si no, el horario se libera.</p>
+                        <a href="{{ route('sena.pagar', $turno) }}" class="inline-flex w-full justify-center px-4 py-3 rounded-lg bg-sky-500 text-white font-semibold hover:bg-sky-600">Pagar seña con Mercado Pago</a>
+                    </div>
+                @elseif ($turno->senaPagada())
+                    <p class="text-sm text-green-800">Seña pagada: {{ $turno->senaTexto() }}. En el local abonás {{ $turno->restoTexto() }}.</p>
+                @endif
+
                 @if ($turno->clientePuedeReprogramar($negocio) || $turno->clientePuedeCancelar($negocio))
                     <div class="flex flex-wrap gap-x-4 gap-y-1">
                         {{-- Sprint 5, HU5: cambiar día u hora, con el mismo profesional --}}
@@ -37,7 +47,7 @@
                         @endif
                         @if ($turno->clientePuedeCancelar($negocio))
                             <button type="button" wire:click="cancelar({{ $turno->id }})"
-                                    wire:confirm="¿Seguro que querés cancelar el turno del {{ $turno->cuandoTexto() }}?"
+                                    wire:confirm="¿Seguro que querés cancelar el turno del {{ $turno->cuandoTexto() }}?@if ($turno->senaPagada()) {{ $negocio->sena_devolucion === \App\Models\Negocio::DEVOLVER_A_TIEMPO ? 'Te devolvemos la seña de '.$turno->senaTexto().'.' : 'La seña de '.$turno->senaTexto().' no se devuelve.' }}@endif"
                                     class="inline-flex items-center gap-1 text-sm font-medium text-red-600 hover:text-red-800"><x-icono nombre="x-circle" class="h-4 w-4" /> Cancelar turno</button>
                         @endif
                     </div>
@@ -64,6 +74,30 @@
         @endif
     </section>
 
+    {{-- Sprint 8, HU2: lista de espera --}}
+    @if ($esperas->isNotEmpty())
+        <section class="space-y-3">
+            <h3 class="text-lg font-semibold text-gray-900">En lista de espera</h3>
+            <p class="text-sm text-gray-600">Si se libera un lugar, te llega un email. El primero que reserva se lo queda.</p>
+            <ul class="bg-white shadow sm:rounded-lg divide-y divide-gray-100">
+                @foreach ($esperas as $espera)
+                    <li wire:key="espera-{{ $espera->id }}" class="p-4 flex items-start justify-between gap-4">
+                        <div class="min-w-0">
+                            <p class="text-sm font-medium text-gray-900">{{ $espera->diaTexto() }}</p>
+                            <p class="text-sm text-gray-600">{{ $espera->servicio->nombre }} con {{ $espera->conQuienTexto() }}</p>
+                            @if ($espera->avisado_at)
+                                <p class="text-xs text-marca-700">Te avisamos que se liberó un lugar ({{ $espera->avisado_at->format('j/n H:i') }}).</p>
+                            @endif
+                        </div>
+                        <button type="button" wire:click="borrarEspera({{ $espera->id }})"
+                                wire:confirm="¿Salir de la lista de espera del {{ $espera->diaTexto() }}?"
+                                class="shrink-0 inline-flex items-center gap-1 text-sm font-medium text-red-600 hover:text-red-800"><x-icono nombre="trash" class="h-4 w-4" /> Borrarme</button>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     @if ($anteriores->isNotEmpty())
         <section class="space-y-3">
             <h3 class="text-lg font-semibold text-gray-900">Anteriores y cancelados</h3>
@@ -73,6 +107,12 @@
                         <div class="min-w-0">
                             <p class="text-sm font-medium text-gray-700">{{ $turno->cuandoTexto() }}</p>
                             <p class="text-sm text-gray-500">{{ $turno->servicio->nombre }} con {{ $turno->profesional->nombre() }}</p>
+                            {{-- Sprint 8, HU5 --}}
+                            @if ($turno->senaDevuelta())
+                                <p class="text-xs text-gray-500">Te devolvimos la seña de {{ $turno->senaTexto() }}.</p>
+                            @elseif ($turno->estaCancelado() && $turno->senaADevolver($negocio))
+                                <p class="text-xs text-sky-800">El negocio te va a devolver la seña de {{ $turno->senaTexto() }}.</p>
+                            @endif
                         </div>
                         <x-estado-turno :turno="$turno" para="cliente" />
                     </li>

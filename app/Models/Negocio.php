@@ -19,11 +19,17 @@ class Negocio extends Model
 
     protected $table = 'negocio';
 
+    /** La credencial de Mercado Pago nunca sale en JSON ni en Livewire (Sprint 8, HU3). */
+    protected $hidden = ['mp_access_token', 'mp_webhook_secret'];
+
     protected $fillable = [
         'nombre', 'descripcion', 'telefono', 'email', 'direccion',
         'color', // Sprint 7, HU1
         'whatsapp', // Sprint 7, HU3
         ...self::REGLAS,
+        ...self::REGLAS_SENA, // Sprint 8, HU3
+        'mp_access_token', 'mp_cuenta', 'mp_cuenta_prueba', 'mp_verificado_at',
+        'mp_webhook_secret', // Sprint 8, HU5
     ];
 
     /** Columnas de las reglas de reserva (Sprint 3, HU1). */
@@ -33,6 +39,37 @@ class Negocio extends Model
         'horas_recordatorio', // Sprint 4, HU4
         'avisos_negocio', // Sprint 4, HU5
         'reprogramaciones_cliente', // Sprint 5, HU5
+        'lista_de_espera', // Sprint 8, HU2
+    ];
+
+    /** Columnas de la seña (Sprint 8, HU3). Se guardan desde "Cobro de señas", no desde las reglas. */
+    public const REGLAS_SENA = [
+        'sena_tipo', 'sena_porcentaje', 'sena_monto', 'sena_minutos_para_pagar', 'sena_devolucion',
+    ];
+
+    public const SENA_NINGUNA = 'ninguna';
+
+    public const SENA_PORCENTAJE = 'porcentaje';
+
+    public const SENA_FIJA = 'fijo';
+
+    public const OPCIONES_SENA_TIPO = [
+        self::SENA_NINGUNA => 'Sin seña: el cliente paga todo en el local',
+        self::SENA_PORCENTAJE => 'Un porcentaje del precio del servicio',
+        self::SENA_FIJA => 'Un monto fijo, igual para todos los servicios',
+    ];
+
+    public const OPCIONES_SENA_PORCENTAJE = [10 => '10 %', 20 => '20 %', 30 => '30 %', 50 => '50 %', 100 => '100 % (pago total)'];
+
+    public const OPCIONES_MINUTOS_PARA_PAGAR = [10 => '10 minutos', 15 => '15 minutos', 30 => '30 minutos', 60 => '1 hora'];
+
+    public const DEVOLVER_A_TIEMPO = 'a_tiempo';
+
+    public const DEVOLVER_NUNCA = 'nunca';
+
+    public const OPCIONES_DEVOLUCION = [
+        self::DEVOLVER_A_TIEMPO => 'Se devuelve si cancela dentro del plazo para cancelar; si cancela tarde o no viene, queda para el negocio',
+        self::DEVOLVER_NUNCA => 'No se devuelve nunca (seña no reembolsable)',
     ];
 
     /**
@@ -52,6 +89,13 @@ class Negocio extends Model
         'horas_recordatorio' => 24,
         'avisos_negocio' => self::AVISAR_AMBOS,
         'reprogramaciones_cliente' => 2,
+        'lista_de_espera' => true, // Sprint 8, HU2
+        // Sprint 8, HU3
+        'sena_tipo' => self::SENA_NINGUNA,
+        'sena_porcentaje' => 30,
+        'sena_minutos_para_pagar' => 15,
+        'sena_devolucion' => self::DEVOLVER_A_TIEMPO,
+        'mp_cuenta_prueba' => false,
     ];
 
     /*
@@ -128,6 +172,15 @@ class Negocio extends Model
             'anticipacion_minima_horas' => 'integer',
             'dias_maximos' => 'integer',
             'cliente_puede_cancelar' => 'boolean',
+            'lista_de_espera' => 'boolean',
+            // Sprint 8, HU3
+            'sena_porcentaje' => 'integer',
+            'sena_monto' => 'decimal:2',
+            'sena_minutos_para_pagar' => 'integer',
+            'mp_access_token' => 'encrypted', // cifrado con APP_KEY
+            'mp_webhook_secret' => 'encrypted',
+            'mp_cuenta_prueba' => 'boolean',
+            'mp_verificado_at' => 'immutable_datetime',
             'horas_para_cancelar' => 'integer',
             'turnos_futuros_maximo' => 'integer',
             'horas_recordatorio' => 'integer',
@@ -138,6 +191,39 @@ class Negocio extends Model
     public function confirmacionManual(): bool
     {
         return $this->confirmacion === self::CONFIRMACION_MANUAL;
+    }
+
+    /** ¿Tiene credenciales de Mercado Pago que ya respondieron bien? (Sprint 8, HU3) */
+    public function mercadoPagoConectado(): bool
+    {
+        return filled($this->mp_access_token) && $this->mp_verificado_at !== null;
+    }
+
+    /** ¿Se cobra seña al reservar? Hace falta la regla y Mercado Pago conectado. */
+    public function cobraSena(): bool
+    {
+        return $this->sena_tipo !== self::SENA_NINGUNA && $this->mercadoPagoConectado();
+    }
+
+    /**
+     * Seña para un precio, en pesos enteros (Mercado Pago cobra con centavos, pero así es más claro).
+     * Null si no se cobra seña o el servicio no tiene precio. Un monto fijo nunca pasa el precio.
+     */
+    public function senaPara(mixed $precio): ?int
+    {
+        $precio = $precio === null ? 0.0 : (float) $precio;
+
+        if ($precio <= 0) {
+            return null;
+        }
+
+        $sena = match ($this->sena_tipo) {
+            self::SENA_PORCENTAJE => (int) round($precio * $this->sena_porcentaje / 100),
+            self::SENA_FIJA => (int) round(min((float) $this->sena_monto, $precio)),
+            default => 0,
+        };
+
+        return $sena > 0 ? $sena : null;
     }
 
     /** ¿Hay tope de turnos futuros por cliente? (0 = sin límite) */

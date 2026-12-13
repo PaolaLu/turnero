@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Exceptions\MercadoPagoError;
 use App\Exceptions\ReservaRechazada;
 use App\Models\Bloqueo;
 use App\Models\Negocio;
@@ -9,6 +10,8 @@ use App\Models\Profesional;
 use App\Models\Turno;
 use App\Services\Disponibilidad;
 use App\Services\GrillaDeAgenda;
+use App\Services\ListaDeEspera;
+use App\Services\PagoDeSena;
 use App\Services\ReservaDeTurnos;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -20,7 +23,10 @@ use Livewire\Component;
  *
  * - Admin: ve los turnos de todos, filtra por profesional, cancela cualquier turno
  *   y aprueba o rechaza los pendientes (confirmación manual).
- * - Profesional: ve solo sus turnos y no cambia nada (en este sprint).
+ * - Profesional: ve solo sus turnos. Desde el Sprint 8 marca "Atendido" o "No vino" en los suyos.
+ *
+ * Sprint 8, HU1: desde que empieza un turno aparecen "Atendido" y "No vino", y junto al
+ * cliente se ve cuántas veces faltó.
  *
  * Sprint 7, HU5: dos vistas, "Lista" (tarjetas, la de siempre) y "Columnas" (una columna
  * por profesional y una fila por horario). En la compu arranca en Columnas (lo decide el
@@ -146,10 +152,57 @@ class Agenda extends Component
     {
         $turno = $this->turnoDelAdmin($id);
 
-        if ($turno && ! $turno->estaCancelado()) {
+        // Solo los activos: uno cancelado, atendido o ausente ya no se cancela.
+        if ($turno && in_array($turno->estado, Turno::OCUPAN_HORARIO, true)) {
             $turno->cancelar(Turno::CANCELADO_POR_NEGOCIO);
             $this->aviso = 'Turno cancelado. El horario quedó libre.';
         }
+    }
+
+    /** Botón "Devolver seña" (Sprint 8, HU5, solo admin): devuelve el pago completo por Mercado Pago. */
+    public function devolverSena(int $id, PagoDeSena $pagos): void
+    {
+        $turno = $this->turnoDelAdmin($id);
+
+        if (! $turno?->senaPagada() || $turno->senaDevuelta() || ! $turno->estaCancelado()) {
+            return;
+        }
+
+        try {
+            $pagos->devolver($turno);
+        } catch (MercadoPagoError $e) {
+            $this->aviso = 'No se pudo devolver la seña: '.$e->getMessage();
+
+            return;
+        }
+
+        $this->aviso = 'Listo: le devolvimos a '.$turno->cliente->name.' la seña de '.$turno->senaTexto().' y le avisamos por email.';
+    }
+
+    /** Botón "Atendido" (Sprint 8, HU1): admin en cualquier turno, profesional en los suyos. */
+    public function marcarAtendido(int $id): void
+    {
+        $this->marcar($id, Turno::COMPLETADO);
+    }
+
+    /** Botón "No vino" (Sprint 8, HU1). */
+    public function marcarNoVino(int $id): void
+    {
+        $this->marcar($id, Turno::AUSENTE);
+    }
+
+    private function marcar(int $id, string $estado): void
+    {
+        $turno = $this->turnoQuePuedeMarcar($id);
+
+        if (! $turno?->sePuedeMarcarAsistencia() || $turno->estado === $estado) {
+            return;
+        }
+
+        $turno->marcarAsistencia($estado, auth()->user());
+        $this->aviso = $estado === Turno::COMPLETADO
+            ? "Listo: {$turno->cliente->name} quedó como atendido."
+            : "Listo: {$turno->cliente->name} quedó como que no vino.";
     }
 
     public function abrirReprogramar(int $id): void
@@ -291,8 +344,20 @@ class Agenda extends Component
             'reprogramar' => $esAdmin ? $this->datosReprogramar() : null,
             'esHoy' => $dia->isToday(),
             'esAdmin' => $esAdmin,
+            'miProfesionalId' => auth()->user()->profesional?->id,
+            // Cuántas veces faltó cada cliente del día (Sprint 8, HU1, D10).
+            'faltas' => Turno::faltasPorCliente($turnos->pluck('cliente_id')),
+            // Lista de espera de ese día (Sprint 8, HU2): el admin la de todos (o la del filtro), el profesional la suya.
+            'esperas' => app(ListaDeEspera::class)->delDia($dia, $esAdmin
+                ? ($this->profesionalId !== '' ? (int) $this->profesionalId : null)
+                : (auth()->user()->profesional?->id ?? 0)),
             'turnos' => $turnos,
             'pendientes' => $pendientes,
+            // Sprint 8, HU5: señas que corresponde devolver (de cualquier día), solo para el admin.
+            'senasADevolver' => $esAdmin
+                ? Turno::conSenaSinDevolver()->with('cliente', 'servicio', 'profesional.user')->orderBy('inicio')->get()
+                    ->filter(fn (Turno $t) => $t->senaADevolver(Negocio::actual()))->values()
+                : collect(),
             'profesionales' => $esAdmin ? Profesional::with('user')->orderBy('id')->get() : collect(),
             'negocio' => Negocio::actual(),
         ]);
@@ -362,6 +427,15 @@ class Agenda extends Component
     private function turnoDelAdmin(int $id): ?Turno
     {
         return $this->esAdmin() ? Turno::find($id) : null;
+    }
+
+    /**
+     * Turno que el usuario puede marcar como atendido o ausente (Sprint 8, HU1):
+     * el admin, cualquiera; el profesional, solo los suyos.
+     */
+    private function turnoQuePuedeMarcar(int $id): ?Turno
+    {
+        return $this->visibles()->whereKey($id)->first();
     }
 
     private function moverDias(int $dias): void

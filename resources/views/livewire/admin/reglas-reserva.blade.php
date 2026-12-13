@@ -56,6 +56,16 @@
         @endif
     </div>
 
+    {{-- Sprint 8, HU2: lista de espera --}}
+    <div class="space-y-1">
+        <label class="inline-flex items-center gap-2">
+            <input type="checkbox" id="lista_de_espera" wire:model="lista_de_espera"
+                   class="rounded border-gray-300 text-marca-600 shadow-sm focus:ring-marca-500">
+            <span class="text-sm text-gray-700">Lista de espera para los días completos</span>
+        </label>
+        <p class="text-xs text-gray-500">El cliente se anota y, si alguien cancela, le llega un email para reservar. El primero que reserva se queda con el lugar.</p>
+    </div>
+
     {{-- Opciones de texto largo: botones de radio, se leen mejor en el celular --}}
     <fieldset>
         <legend class="block font-medium text-sm text-gray-700">Elección de profesional</legend>

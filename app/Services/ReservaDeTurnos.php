@@ -69,6 +69,10 @@ class ReservaDeTurnos
                 throw ReservaRechazada::horarioOcupado();
             }
 
+            // Sprint 8, HU4: si el negocio cobra seña (y el servicio tiene precio), el turno
+            // queda esperando el pago y el horario se reserva por unos minutos.
+            $sena = $negocio->cobraSena() ? $negocio->senaPara($servicio->precio) : null;
+
             return Turno::create([
                 'cliente_id' => $cliente->id,
                 'profesional_id' => $asignado->id,
@@ -77,13 +81,25 @@ class ReservaDeTurnos
                 'fin' => $inicio->addMinutes($servicio->duracion_minutos),
                 'duracion_minutos' => $servicio->duracion_minutos,
                 'precio' => $servicio->precio,
-                'estado' => $negocio->confirmacionManual() ? Turno::PENDIENTE : Turno::CONFIRMADO,
+                'estado' => match (true) {
+                    $sena !== null => Turno::ESPERANDO_PAGO,
+                    $negocio->confirmacionManual() => Turno::PENDIENTE,
+                    default => Turno::CONFIRMADO,
+                },
+                'sena_monto' => $sena,
+                'sena_vence_at' => $sena !== null ? now()->addMinutes($negocio->sena_minutos_para_pagar) : null,
             ]);
         });
 
         // Email al cliente (Sprint 4, HU3), fuera de la transacción: solo si la reserva quedó guardada.
-        $turno->avisarAlCliente($turno->estaPendiente() ? TurnoActualizado::PENDIENTE : TurnoActualizado::RESERVADO);
-        $turno->avisarAlNegocio($turno->estaPendiente() ? AvisoAlNegocio::PARA_APROBAR : AvisoAlNegocio::NUEVO);
+        // Con seña, los emails salen recién cuando paga (App\Services\PagoDeSena).
+        if (! $turno->esperandoPago()) {
+            $turno->avisarAlCliente($turno->estaPendiente() ? TurnoActualizado::PENDIENTE : TurnoActualizado::RESERVADO);
+            $turno->avisarAlNegocio($turno->estaPendiente() ? AvisoAlNegocio::PARA_APROBAR : AvisoAlNegocio::NUEVO);
+        }
+
+        // Sprint 8, HU2: si estaba en la lista de espera de ese día, ya no hace falta.
+        app(ListaDeEspera::class)->quitarAlReservar($turno);
 
         return $turno;
     }
@@ -155,6 +171,12 @@ class ReservaDeTurnos
 
         $turno->refresh();
         $turno->avisarAlCliente(TurnoActualizado::REPROGRAMADO);
+
+        // Sprint 8, HU2: el horario de antes quedó libre (lista de espera de ese día) y,
+        // si el cliente esperaba lugar en el día nuevo, ya no hace falta.
+        $listaDeEspera = app(ListaDeEspera::class);
+        $listaDeEspera->quitarAlReservar($turno);
+        $listaDeEspera->avisarLugarLiberado($turno->inicio_anterior);
 
         // HU5: si lo cambió el cliente, el negocio se entera (según la regla de avisos).
         if ($por === Turno::CANCELADO_POR_CLIENTE) {

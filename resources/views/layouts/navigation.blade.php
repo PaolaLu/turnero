@@ -72,6 +72,9 @@
                             <x-dropdown-link :href="route('admin.compartir')">
                                 Compartir mi negocio
                             </x-dropdown-link>
+                            <x-dropdown-link :href="route('admin.senas')">
+                                Cobro de señas
+                            </x-dropdown-link>
                             <x-dropdown-link :href="route('admin.estado')">
                                 Estado del sistema
                             </x-dropdown-link>
@@ -140,6 +143,9 @@
                 </x-responsive-nav-link>
                 <x-responsive-nav-link :href="route('admin.compartir')" :active="request()->routeIs('admin.compartir')" class="flex items-center gap-2">
                     <x-icono nombre="share" /> Compartir mi negocio
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('admin.senas')" :active="request()->routeIs('admin.senas')" class="flex items-center gap-2">
+                    <x-icono nombre="currency-dollar" /> Cobro de señas
                 </x-responsive-nav-link>
             @endif
         </div>

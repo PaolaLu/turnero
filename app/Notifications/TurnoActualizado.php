@@ -39,9 +39,15 @@ class TurnoActualizado extends AvisoDelNegocio
     /** Se cambió el día, la hora o el profesional del turno (Sprint 5, HU4). */
     public const REPROGRAMADO = 'reprogramado';
 
+    /** No pagó la seña a tiempo y el turno se canceló solo (Sprint 8, HU4). */
+    public const SENA_VENCIDA = 'sena_vencida';
+
+    /** El negocio le devolvió la seña por Mercado Pago (Sprint 8, HU5). */
+    public const SENA_DEVUELTA = 'sena_devuelta';
+
     public const TIPOS = [
         self::REPROGRAMADO, self::RECORDATORIO, self::RESERVADO, self::PENDIENTE, self::APROBADO,
-        self::RECHAZADO, self::CANCELADO_POR_NEGOCIO, self::CANCELADO_POR_CLIENTE,
+        self::RECHAZADO, self::CANCELADO_POR_NEGOCIO, self::CANCELADO_POR_CLIENTE, self::SENA_VENCIDA, self::SENA_DEVUELTA,
     ];
 
     public function __construct(public Turno $turno, public string $tipo)
@@ -73,6 +79,8 @@ class TurnoActualizado extends AvisoDelNegocio
             self::RECHAZADO => ["No pudimos darte el turno del {$cuando}", 'Lo sentimos: el negocio no puede atenderte en ese horario. Podés pedir otro.'],
             self::CANCELADO_POR_NEGOCIO => ["Turno cancelado: {$cuando}", 'El negocio tuvo que cancelar tu turno. Disculpá las molestias. Podés reservar otro.'],
             self::CANCELADO_POR_CLIENTE => ["Cancelaste tu turno: {$cuando}", 'Cancelaste tu turno. El horario quedó libre. Si querés, podés reservar otro.'],
+            self::SENA_DEVUELTA => ["Te devolvimos la seña del turno del {$cuando}", 'Te devolvimos la seña de '.$turno->senaTexto().' por Mercado Pago. Puede tardar unos días en verse en tu tarjeta o cuenta, según el medio con el que pagaste.'],
+            self::SENA_VENCIDA => ["Se venció el tiempo para pagar la seña: {$cuando}", 'No recibimos el pago de la seña a tiempo, así que el horario quedó libre. Si todavía lo querés, podés reservar de nuevo.'],
         };
 
         $mensaje = $this->mensaje($notifiable)->subject($asunto)->line($intro);
@@ -84,7 +92,17 @@ class TurnoActualizado extends AvisoDelNegocio
         if ($this->tipo === self::REPROGRAMADO && $turno->cuandoAnteriorTexto()) {
             $mensaje->line('**Antes era:** '.$turno->cuandoAnteriorTexto().' (ese horario ya no vale)');
         }
-        if ($turno->precioTexto()) {
+        // Sprint 8, HU5: qué pasa con la seña cuando se cancela.
+        if (in_array($this->tipo, [self::CANCELADO_POR_CLIENTE, self::CANCELADO_POR_NEGOCIO, self::RECHAZADO], true) && $turno->senaPagada() && ! $turno->senaDevuelta()) {
+            $mensaje->line($turno->senaADevolver($negocio)
+                ? 'Te vamos a devolver la seña de '.$turno->senaTexto().' por Mercado Pago.'
+                : 'La seña de '.$turno->senaTexto().' no se devuelve, según las reglas del negocio.');
+        }
+
+        if ($turno->senaPagada() && $this->sigueActivo()) {
+            // Sprint 8, HU4
+            $mensaje->line('**Precio:** '.$turno->precioTexto().' (pagaste '.$turno->senaTexto().' de seña; en el local abonás '.$turno->restoTexto().')');
+        } elseif ($turno->precioTexto()) {
             $mensaje->line('**Precio:** '.$turno->precioTexto().' (se abona en el local)');
         }
         if ($negocio->direccion) {

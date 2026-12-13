@@ -20,6 +20,7 @@
     <php>
         <env name="APP_ENV" value="testing"/>
         <env name="TURNERO_INSTALADO" value="true"/>
+        <env name="TURNERO_MP_SIMULADO" value="false"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="APP_LOCALE" value="es"/>
         <env name="BCRYPT_ROUNDS" value="4"/>

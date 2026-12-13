@@ -28,6 +28,25 @@
         </section>
     @endif
 
+    {{-- Señas para devolver (Sprint 8, HU5, solo admin) --}}
+    @if ($senasADevolver->isNotEmpty())
+        <section class="space-y-2">
+            <h3 class="text-lg font-semibold text-sky-800">Señas para devolver ({{ $senasADevolver->count() }})</h3>
+            @foreach ($senasADevolver as $turno)
+                <article wire:key="devolver-{{ $turno->id }}" class="bg-sky-50 border border-sky-200 rounded-lg p-4 space-y-2">
+                    <p class="font-semibold text-gray-900">{{ $turno->cliente->name }} · {{ $turno->senaTexto() }}</p>
+                    <p class="text-sm text-gray-700">{{ $turno->servicio->nombre }} con {{ $turno->profesional->nombre() }}, {{ $turno->cuandoTexto() }}. {{ match ($turno->cancelado_por) {
+                        \App\Models\Turno::CANCELADO_POR_CLIENTE => 'Lo canceló a tiempo.',
+                        \App\Models\Turno::CANCELADO_POR_VENCIMIENTO => 'Pagó tarde y el horario ya estaba ocupado.',
+                        default => 'Lo canceló el negocio.',
+                    } }}</p>
+                    <button type="button" wire:click="devolverSena({{ $turno->id }})" wire:confirm="¿Devolverle {{ $turno->senaTexto() }} a {{ $turno->cliente->name }} por Mercado Pago?"
+                            class="inline-flex items-center gap-1 text-sm font-semibold text-sky-700 hover:text-sky-900"><x-icono nombre="arrow-path" class="h-4 w-4" /> Devolver seña</button>
+                </article>
+            @endforeach
+        </section>
+    @endif
+
     <section class="space-y-3">
         {{-- Navegación por días --}}
         <div class="flex items-center justify-between gap-2">
@@ -77,6 +96,24 @@
                     </li>
                 @endforeach
             </ul>
+        @endif
+
+        {{-- Lista de espera del día (Sprint 8, HU2) --}}
+        @if ($esperas->isNotEmpty())
+            <details class="rounded-lg bg-marca-50 border border-marca-200 p-3 text-sm text-marca-900">
+                <summary class="cursor-pointer font-semibold">
+                    {{ $esperas->count() === 1 ? '1 persona espera' : $esperas->count().' personas esperan' }} un lugar este día
+                </summary>
+                <p class="mt-1 text-xs text-marca-800">Si se libera un horario, les llega un email solo. El primero que reserva se lo queda.</p>
+                <ul class="mt-2 space-y-1">
+                    @foreach ($esperas as $espera)
+                        <li wire:key="espera-{{ $espera->id }}">
+                            {{ $espera->cliente->name }} · {{ $espera->servicio->nombre }} con {{ $espera->conQuienTexto() }}
+                            @if ($espera->cliente->telefono) · {{ $espera->cliente->telefono }}@endif
+                        </li>
+                    @endforeach
+                </ul>
+            </details>
         @endif
 
         {{-- Lista / Columnas (Sprint 7, HU5) --}}
