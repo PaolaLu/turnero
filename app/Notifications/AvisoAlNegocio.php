@@ -60,6 +60,9 @@ class AvisoAlNegocio extends AvisoDelNegocio
         if ($turno->cuandoAnteriorTexto() && $turno->reprogramado_por === Turno::CANCELADO_POR_CLIENTE) {
             $mensaje->line('**Antes era:** '.$turno->cuandoAnteriorTexto());
         }
+        if ($turno->senaPagada()) {
+            $mensaje->line('**Seña pagada con Mercado Pago:** '.$turno->senaTexto()); // Sprint 8, HU4
+        }
         $mensaje->line('**Cliente:** '.$cliente->name.' · '.($cliente->telefono ?: $cliente->email));
 
         // Las respuestas van al cliente, no al negocio (que es quien recibe este email).

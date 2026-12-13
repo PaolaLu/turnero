@@ -39,9 +39,12 @@ class TurnoActualizado extends AvisoDelNegocio
     /** Se cambió el día, la hora o el profesional del turno (Sprint 5, HU4). */
     public const REPROGRAMADO = 'reprogramado';
 
+    /** No pagó la seña a tiempo y el turno se canceló solo (Sprint 8, HU4). */
+    public const SENA_VENCIDA = 'sena_vencida';
+
     public const TIPOS = [
         self::REPROGRAMADO, self::RECORDATORIO, self::RESERVADO, self::PENDIENTE, self::APROBADO,
-        self::RECHAZADO, self::CANCELADO_POR_NEGOCIO, self::CANCELADO_POR_CLIENTE,
+        self::RECHAZADO, self::CANCELADO_POR_NEGOCIO, self::CANCELADO_POR_CLIENTE, self::SENA_VENCIDA,
     ];
 
     public function __construct(public Turno $turno, public string $tipo)
@@ -73,6 +76,7 @@ class TurnoActualizado extends AvisoDelNegocio
             self::RECHAZADO => ["No pudimos darte el turno del {$cuando}", 'Lo sentimos: el negocio no puede atenderte en ese horario. Podés pedir otro.'],
             self::CANCELADO_POR_NEGOCIO => ["Turno cancelado: {$cuando}", 'El negocio tuvo que cancelar tu turno. Disculpá las molestias. Podés reservar otro.'],
             self::CANCELADO_POR_CLIENTE => ["Cancelaste tu turno: {$cuando}", 'Cancelaste tu turno. El horario quedó libre. Si querés, podés reservar otro.'],
+            self::SENA_VENCIDA => ["Se venció el tiempo para pagar la seña: {$cuando}", 'No recibimos el pago de la seña a tiempo, así que el horario quedó libre. Si todavía lo querés, podés reservar de nuevo.'],
         };
 
         $mensaje = $this->mensaje($notifiable)->subject($asunto)->line($intro);
@@ -84,7 +88,10 @@ class TurnoActualizado extends AvisoDelNegocio
         if ($this->tipo === self::REPROGRAMADO && $turno->cuandoAnteriorTexto()) {
             $mensaje->line('**Antes era:** '.$turno->cuandoAnteriorTexto().' (ese horario ya no vale)');
         }
-        if ($turno->precioTexto()) {
+        if ($turno->senaPagada()) {
+            // Sprint 8, HU4
+            $mensaje->line('**Precio:** '.$turno->precioTexto().' (pagaste '.$turno->senaTexto().' de seña; en el local abonás '.$turno->restoTexto().')');
+        } elseif ($turno->precioTexto()) {
             $mensaje->line('**Precio:** '.$turno->precioTexto().' (se abona en el local)');
         }
         if ($negocio->direccion) {

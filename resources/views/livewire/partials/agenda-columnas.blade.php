@@ -9,6 +9,7 @@
     $estiloTurno = [
         \App\Models\Turno::CONFIRMADO => 'bg-green-50 border-green-600 text-green-950 hover:bg-green-100',
         \App\Models\Turno::PENDIENTE => 'bg-amber-50 border-amber-500 text-amber-950 hover:bg-amber-100',
+        \App\Models\Turno::ESPERANDO_PAGO => 'bg-amber-50 border-amber-500 text-amber-950 hover:bg-amber-100 border-dashed',
         // Sprint 8, HU1
         \App\Models\Turno::COMPLETADO => 'bg-marca-50 border-marca-600 text-marca-950 hover:bg-marca-100',
         \App\Models\Turno::AUSENTE => 'bg-red-50 border-red-500 text-red-950 hover:bg-red-100',
@@ -71,7 +72,7 @@
                                     ])
                                     style="top: calc({{ $bloque['top'] }}% + 1px); height: calc({{ $bloque['alto'] }}% - 2px)">
                                 <span class="block font-semibold">{{ $t->inicio->format('H:i') }} {{ $t->cliente->name }}</span>
-                                <span class="block truncate">{{ $t->servicio->nombre }}@if ($t->estaPendiente()) · Falta aprobar @elseif ($t->estaAusente()) · No vino @endif</span>
+                                <span class="block truncate">{{ $t->servicio->nombre }}@if ($t->estaPendiente()) · Falta aprobar @elseif ($t->estaAusente()) · No vino @elseif ($t->esperandoPago()) · Esperando pago @endif</span>
                             </button>
                         @endforeach
                     </div>

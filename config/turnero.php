@@ -18,6 +18,11 @@ return [
         'password' => env('ADMIN_PASSWORD'),
     ],
 
+    // Sprint 8, HU4: Mercado Pago simulado, para probar las señas sin cuenta ni plata real.
+    // Con TURNERO_MP_SIMULADO=true, "Cobro de señas" acepta el Access Token "SIMULADO" y el pago
+    // se hace en una pantalla de prueba del propio turnero. NUNCA funciona en producción.
+    'mp_simulado' => (bool) env('TURNERO_MP_SIMULADO', false) && env('APP_ENV') !== 'production',
+
     // Aplicación instalable (PWA). El nombre sale de APP_NAME; en el paso 5
     // se reemplaza por el nombre del negocio cargado por el admin.
     'pwa' => [

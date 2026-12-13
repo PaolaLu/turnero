@@ -28,6 +28,16 @@
                     <x-estado-turno :turno="$turno" para="cliente" />
                 </div>
 
+                {{-- Sprint 8, HU4: seña --}}
+                @if ($turno->esperandoPago())
+                    <div class="rounded-lg bg-amber-50 border border-amber-200 p-3 space-y-2">
+                        <p class="text-sm text-amber-900">Para confirmar el turno, pagá la seña de <strong>{{ $turno->senaTexto() }}</strong> antes de las <strong>{{ $turno->sena_vence_at->format('H:i') }}</strong>. Si no, el horario se libera.</p>
+                        <a href="{{ route('sena.pagar', $turno) }}" class="inline-flex w-full justify-center px-4 py-3 rounded-lg bg-sky-500 text-white font-semibold hover:bg-sky-600">Pagar seña con Mercado Pago</a>
+                    </div>
+                @elseif ($turno->senaPagada())
+                    <p class="text-sm text-green-800">Seña pagada: {{ $turno->senaTexto() }}. En el local abonás {{ $turno->restoTexto() }}.</p>
+                @endif
+
                 @if ($turno->clientePuedeReprogramar($negocio) || $turno->clientePuedeCancelar($negocio))
                     <div class="flex flex-wrap gap-x-4 gap-y-1">
                         {{-- Sprint 5, HU5: cambiar día u hora, con el mismo profesional --}}

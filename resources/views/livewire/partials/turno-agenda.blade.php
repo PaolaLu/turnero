@@ -20,6 +20,12 @@
             <a href="mailto:{{ $turno->cliente->email }}" class="text-marca-600 hover:underline break-all">{{ $turno->cliente->email }}</a>
         @endif
     </p>
+    {{-- Sprint 8, HU4: seña --}}
+    @if ($turno->senaPagada())
+        <p class="text-xs font-medium text-green-800">Seña pagada {{ $turno->senaTexto() }} con Mercado Pago. Resta {{ $turno->restoTexto() }}.</p>
+    @elseif ($turno->esperandoPago())
+        <p class="text-xs text-amber-800">Seña de {{ $turno->senaTexto() }} sin pagar. Si no paga antes de las {{ $turno->sena_vence_at->format('H:i') }}, el horario se libera solo.</p>
+    @endif
     @if (($faltas[$turno->cliente_id] ?? 0) > 0)
         {{-- Sprint 8, HU1 (D10): cuántas veces no vino este cliente, en cualquier turno --}}
         <p class="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-800">
@@ -52,7 +58,11 @@
         </div>
     @endif
     @if ($turno->estaCancelado())
-        <p class="text-xs text-gray-500">Cancelado por {{ $turno->cancelado_por === \App\Models\Turno::CANCELADO_POR_CLIENTE ? 'el cliente' : 'el negocio' }}.</p>
+        <p class="text-xs text-gray-500">{{ match ($turno->cancelado_por) {
+            \App\Models\Turno::CANCELADO_POR_CLIENTE => 'Cancelado por el cliente.',
+            \App\Models\Turno::CANCELADO_POR_VENCIMIENTO => 'Se canceló solo: no pagó la seña a tiempo.',
+            default => 'Cancelado por el negocio.',
+        } }}</p>
     @else
         {{-- Sprint 8, HU1: "Atendido" / "No vino" desde que empieza el turno (admin o su profesional) --}}
         @if (($esAdmin || $turno->profesional_id === $miProfesionalId) && $turno->sePuedeMarcarAsistencia())

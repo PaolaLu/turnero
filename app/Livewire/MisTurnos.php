@@ -35,6 +35,12 @@ class MisTurnos extends Component
 
     public ?string $errorCambio = null;
 
+    /** Mensaje que deja la vuelta de Mercado Pago (Sprint 8, HU4). */
+    public function mount(): void
+    {
+        $this->aviso = session('aviso');
+    }
+
     public function abrirCambio(int $id): void
     {
         $turno = auth()->user()->turnos()->find($id);

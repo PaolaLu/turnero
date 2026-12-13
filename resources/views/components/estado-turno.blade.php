@@ -15,8 +15,17 @@
 
     [$texto, $clases, $icono] = match (true) {
         $turno->estado === Turno::CANCELADO => [
-            $esCliente && $turno->cancelado_por === Turno::CANCELADO_POR_NEGOCIO ? 'Cancelado por el negocio' : 'Cancelado',
+            match (true) {
+                $turno->cancelado_por === Turno::CANCELADO_POR_VENCIMIENTO => 'Seña sin pagar', // Sprint 8, HU4
+                $esCliente && $turno->cancelado_por === Turno::CANCELADO_POR_NEGOCIO => 'Cancelado por el negocio',
+                default => 'Cancelado',
+            },
             'bg-gray-100 text-gray-700', 'x-circle',
+        ],
+        // Sprint 8, HU4
+        $turno->estado === Turno::ESPERANDO_PAGO => [
+            $esCliente ? 'Falta pagar la seña' : 'Esperando pago',
+            'bg-amber-100 text-amber-900', 'currency-dollar',
         ],
         $turno->estado === Turno::COMPLETADO => ['Atendido', 'bg-marca-100 text-marca-800', 'check-circle'],
         $turno->estado === Turno::AUSENTE => [

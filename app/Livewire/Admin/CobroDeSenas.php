@@ -58,7 +58,7 @@ class CobroDeSenas extends Component
         }
 
         try {
-            $cuenta = (new MercadoPago($token))->cuenta();
+            $cuenta = MercadoPago::conToken($token)->cuenta();
         } catch (MercadoPagoError $e) {
             $this->errorConexion = $e->getMessage();
 
@@ -87,7 +87,7 @@ class CobroDeSenas extends Component
         $negocio = $this->negocio();
 
         try {
-            $cuenta = (new MercadoPago($negocio->mp_access_token))->cuenta();
+            $cuenta = MercadoPago::conToken($negocio->mp_access_token)->cuenta();
         } catch (MercadoPagoError $e) {
             $this->errorConexion = $e->getMessage();
 

@@ -24,6 +24,8 @@ use Illuminate\Support\Facades\Notification;
  * - cancelado: lo canceló el cliente o el negocio. Libera el horario.
  * - completado: el cliente vino y fue atendido (Sprint 8, HU1). Lo marca el admin o el profesional.
  * - ausente: el cliente no vino (Sprint 8, HU1). Suma al contador "Faltó N veces".
+ * - esperando_pago: reservó y tiene que pagar la seña con Mercado Pago antes de sena_vence_at
+ *   (Sprint 8, HU4). Ocupa el horario; si no paga, el cron lo cancela y el horario se libera.
  */
 class Turno extends Model
 {
@@ -47,12 +49,21 @@ class Turno extends Model
     /** Estados finales que se marcan después de que el turno empezó. */
     public const ASISTENCIA = [self::COMPLETADO, self::AUSENTE];
 
+    /** Sprint 8, HU4: falta pagar la seña. */
+    public const ESPERANDO_PAGO = 'esperando_pago';
+
     /** Estados que ocupan el horario del profesional. */
-    public const OCUPAN_HORARIO = [self::PENDIENTE, self::CONFIRMADO];
+    public const OCUPAN_HORARIO = [self::PENDIENTE, self::CONFIRMADO, self::ESPERANDO_PAGO];
+
+    /** Turnos ya dados (con la seña pagada, si había): se pueden reprogramar y marcar. */
+    public const DADOS = [self::PENDIENTE, self::CONFIRMADO];
 
     public const CANCELADO_POR_CLIENTE = 'cliente';
 
     public const CANCELADO_POR_NEGOCIO = 'negocio';
+
+    /** Sprint 8, HU4: se canceló solo porque no pagó la seña a tiempo. */
+    public const CANCELADO_POR_VENCIMIENTO = 'vencimiento';
 
     protected $fillable = [
         'cliente_id', 'profesional_id', 'servicio_id', 'inicio', 'fin',
@@ -60,6 +71,7 @@ class Turno extends Model
         'inicio_anterior', 'reprogramado_por', 'reprogramado_at', // Sprint 5, HU4
         'reprogramaciones_cliente', // Sprint 5, HU5
         'marcado_por', 'marcado_at', // Sprint 8, HU1
+        'sena_monto', 'sena_vence_at', 'sena_pagada_at', 'mp_preferencia_id', 'mp_pago_id', // Sprint 8, HU4
     ];
 
     protected function casts(): array
@@ -72,6 +84,9 @@ class Turno extends Model
             'inicio_anterior' => 'immutable_datetime',
             'reprogramado_at' => 'immutable_datetime',
             'marcado_at' => 'immutable_datetime',
+            'sena_monto' => 'decimal:2',
+            'sena_vence_at' => 'immutable_datetime',
+            'sena_pagada_at' => 'immutable_datetime',
             'duracion_minutos' => 'integer',
             'reprogramaciones_cliente' => 'integer',
             'precio' => 'decimal:2',
@@ -108,7 +123,7 @@ class Turno extends Model
      */
     public function scopeSinMarcar(Builder $query): Builder
     {
-        return $query->activos()->where('inicio', '<', now()->startOfDay());
+        return $query->whereIn('estado', self::DADOS)->where('inicio', '<', now()->startOfDay());
     }
 
     /** Turnos que todavía no empezaron. */
@@ -141,10 +156,10 @@ class Turno extends Model
         return $this->inicio_anterior ? self::textoDe($this->inicio_anterior) : null;
     }
 
-    /** ¿Se puede reprogramar? Tiene que estar pendiente o confirmado y no haber empezado. */
+    /** ¿Se puede reprogramar? Tiene que estar pendiente o confirmado (no esperando pago) y no haber empezado. */
     public function sePuedeReprogramar(): bool
     {
-        return in_array($this->estado, self::OCUPAN_HORARIO, true) && $this->inicio->gt(now());
+        return in_array($this->estado, self::DADOS, true) && $this->inicio->gt(now());
     }
 
     private static function textoDe(\DateTimeInterface $momento): string
@@ -160,7 +175,12 @@ class Turno extends Model
      */
     public function clientePuedeCancelar(Negocio $negocio): bool
     {
-        return in_array($this->estado, self::OCUPAN_HORARIO, true)
+        // Sprint 8, HU4: si todavía no pagó la seña, puede desistir siempre.
+        if ($this->esperandoPago()) {
+            return true;
+        }
+
+        return in_array($this->estado, self::DADOS, true)
             && $negocio->cliente_puede_cancelar
             && $this->inicio->gt(now()->addHours($negocio->horas_para_cancelar));
     }
@@ -203,6 +223,7 @@ class Turno extends Model
     public function cancelar(string $por): void
     {
         $eraPendiente = $this->estaPendiente();
+        $esperabaPago = $this->esperandoPago(); // Sprint 8, HU4: el negocio todavía no se había enterado
 
         $this->update([
             'estado' => self::CANCELADO,
@@ -210,7 +231,7 @@ class Turno extends Model
             'cancelado_at' => now(),
         ]);
 
-        if ($por === self::CANCELADO_POR_CLIENTE) {
+        if ($por === self::CANCELADO_POR_CLIENTE && ! $esperabaPago) {
             $this->avisarAlNegocio(AvisoAlNegocio::CANCELADO_POR_CLIENTE);
         }
 
@@ -218,6 +239,7 @@ class Turno extends Model
         app(ListaDeEspera::class)->avisarLugarLiberado($this->inicio);
 
         $this->avisarAlCliente(match (true) {
+            $por === self::CANCELADO_POR_VENCIMIENTO => TurnoActualizado::SENA_VENCIDA, // Sprint 8, HU4
             $por === self::CANCELADO_POR_CLIENTE => TurnoActualizado::CANCELADO_POR_CLIENTE,
             $eraPendiente => TurnoActualizado::RECHAZADO,
             default => TurnoActualizado::CANCELADO_POR_NEGOCIO,
@@ -269,7 +291,7 @@ class Turno extends Model
      */
     public function sePuedeMarcarAsistencia(): bool
     {
-        if (in_array($this->estado, self::OCUPAN_HORARIO, true)) {
+        if (in_array($this->estado, self::DADOS, true)) {
             return $this->inicio->lte(now());
         }
 
@@ -332,6 +354,34 @@ class Turno extends Model
     public function estaAusente(): bool
     {
         return $this->estado === self::AUSENTE;
+    }
+
+    /** Sprint 8, HU4: reservó y falta pagar la seña. */
+    public function esperandoPago(): bool
+    {
+        return $this->estado === self::ESPERANDO_PAGO;
+    }
+
+    /** ¿Tiene la seña pagada? */
+    public function senaPagada(): bool
+    {
+        return $this->sena_pagada_at !== null;
+    }
+
+    /** "$ 2.400" o null si el turno no tiene seña. */
+    public function senaTexto(): ?string
+    {
+        return $this->sena_monto !== null ? Servicio::formatearPrecio($this->sena_monto) : null;
+    }
+
+    /** Lo que queda por pagar en el local: "$ 5.600", o null si no hay seña pagada o precio. */
+    public function restoTexto(): ?string
+    {
+        if (! $this->senaPagada() || $this->precio === null) {
+            return null;
+        }
+
+        return Servicio::formatearPrecio(max(0, (float) $this->precio - (float) $this->sena_monto));
     }
 
     public function estaPendiente(): bool

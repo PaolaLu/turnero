@@ -39,6 +39,10 @@
             </div>
         @endif
 
+        @if (config('turnero.mp_simulado'))
+            <p class="rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-900">Modo de prueba activado (TURNERO_MP_SIMULADO): escribí <strong>SIMULADO</strong> como Access Token para probar las señas sin Mercado Pago.</p>
+        @endif
+
         <form wire:submit="conectar" class="space-y-2">
             <x-input-label for="accessToken" :value="$conectado ? 'Cambiar por otro Access Token' : 'Access Token'" />
             <x-text-input id="accessToken" type="password" wire:model="accessToken" class="block w-full font-mono" autocomplete="off" placeholder="APP_USR-..." />

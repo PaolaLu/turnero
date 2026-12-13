@@ -6,6 +6,7 @@ use App\Http\Controllers\InstaladorController;
 use App\Http\Controllers\InvitacionController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PwaManifestController;
+use App\Http\Controllers\SenaController;
 use App\Models\Profesional;
 use Illuminate\Support\Facades\Route;
 
@@ -32,6 +33,11 @@ Route::get('/invitacion/{user}', InvitacionController::class)->name('invitacion.
 Route::middleware(['auth', 'verified', 'role:cliente'])->group(function () {
     Route::view('/reservar', 'cliente.reservar')->name('reservar');
     Route::view('/mis-turnos', 'cliente.mis-turnos')->name('mis-turnos');
+    // Seña con Mercado Pago (Sprint 8, HU4)
+    Route::get('/turnos/{turno}/pagar-sena', [SenaController::class, 'pagar'])->middleware('throttle:20,1')->name('sena.pagar');
+    Route::get('/turnos/{turno}/sena', [SenaController::class, 'volver'])->name('sena.volver');
+    Route::get('/turnos/{turno}/sena-simulada', [SenaController::class, 'simulador'])->name('sena.simulador');
+    Route::post('/turnos/{turno}/sena-simulada', [SenaController::class, 'simularPago'])->name('sena.simular');
 });
 
 // Agenda de turnos (Sprint 3, HU5): el admin ve todos, el profesional solo los suyos.
