@@ -72,6 +72,7 @@ class Turno extends Model
         'reprogramaciones_cliente', // Sprint 5, HU5
         'marcado_por', 'marcado_at', // Sprint 8, HU1
         'sena_monto', 'sena_vence_at', 'sena_pagada_at', 'mp_preferencia_id', 'mp_pago_id', // Sprint 8, HU4
+        'sena_devuelta_at', 'mp_devolucion_id', // Sprint 8, HU5
     ];
 
     protected function casts(): array
@@ -87,6 +88,7 @@ class Turno extends Model
             'sena_monto' => 'decimal:2',
             'sena_vence_at' => 'immutable_datetime',
             'sena_pagada_at' => 'immutable_datetime',
+            'sena_devuelta_at' => 'immutable_datetime',
             'duracion_minutos' => 'integer',
             'reprogramaciones_cliente' => 'integer',
             'precio' => 'decimal:2',
@@ -366,6 +368,39 @@ class Turno extends Model
     public function senaPagada(): bool
     {
         return $this->sena_pagada_at !== null;
+    }
+
+    public function senaDevuelta(): bool
+    {
+        return $this->sena_devuelta_at !== null;
+    }
+
+    /**
+     * ¿Hay que devolverle la seña al cliente? (Sprint 8, HU5, decisión D5)
+     * Solo turnos cancelados con la seña pagada y todavía no devuelta:
+     * - si canceló el negocio (o el pago llegó tarde, cuando el turno ya se había liberado): siempre;
+     * - si canceló el cliente a tiempo: según la regla "Si el cliente cancela".
+     * Si cancela tarde o no vino, la seña queda para el negocio.
+     */
+    public function senaADevolver(Negocio $negocio): bool
+    {
+        if (! $this->estaCancelado() || ! $this->senaPagada() || $this->senaDevuelta()) {
+            return false;
+        }
+
+        if ($this->cancelado_por !== self::CANCELADO_POR_CLIENTE) {
+            return true;
+        }
+
+        return $negocio->sena_devolucion === Negocio::DEVOLVER_A_TIEMPO
+            && $this->cancelado_at !== null
+            && $this->cancelado_at->lte($this->inicio->subHours($negocio->horas_para_cancelar));
+    }
+
+    /** Señas pagadas de turnos cancelados, todavía sin devolver (el filtro fino lo hace senaADevolver). */
+    public function scopeConSenaSinDevolver(Builder $query): Builder
+    {
+        return $query->where('estado', self::CANCELADO)->whereNotNull('sena_pagada_at')->whereNull('sena_devuelta_at');
     }
 
     /** "$ 2.400" o null si el turno no tiene seña. */

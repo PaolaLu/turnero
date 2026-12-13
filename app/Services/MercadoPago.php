@@ -107,6 +107,44 @@ class MercadoPago
         return null;
     }
 
+    /**
+     * Un pago por su número (HU5: el webhook solo trae el número; los datos se piden acá,
+     * así un aviso falso no puede confirmar nada).
+     *
+     * @return array{id: string, estado: ?string, referencia: ?string, monto: float}
+     *
+     * @throws MercadoPagoError
+     */
+    public function pago(string $id): array
+    {
+        $pago = $this->get('/v1/payments/'.rawurlencode($id));
+
+        return [
+            'id' => (string) ($pago['id'] ?? $id),
+            'estado' => $pago['status'] ?? null,
+            'referencia' => $pago['external_reference'] ?? null,
+            'monto' => (float) ($pago['transaction_amount'] ?? 0),
+        ];
+    }
+
+    /**
+     * Devuelve el pago completo (HU5). La clave de idempotencia evita devolver dos veces
+     * si el pedido se repite (por ejemplo, doble clic o un corte de conexión).
+     *
+     * @return string número de la devolución
+     *
+     * @throws MercadoPagoError
+     */
+    public function devolver(string $pagoId): string
+    {
+        $respuesta = $this->enviar(fn (PendingRequest $http) => $http
+            ->withHeaders(['X-Idempotency-Key' => 'devolucion-'.$pagoId])
+            ->withBody('{}', 'application/json') // sin monto = devolución total
+            ->post(self::API.'/v1/payments/'.rawurlencode($pagoId).'/refunds'));
+
+        return (string) ($respuesta['id'] ?? '');
+    }
+
     /** @throws MercadoPagoError */
     protected function get(string $ruta): array
     {

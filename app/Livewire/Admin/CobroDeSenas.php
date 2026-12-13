@@ -6,6 +6,7 @@ use App\Exceptions\MercadoPagoError;
 use App\Models\Negocio;
 use App\Models\Servicio;
 use App\Services\MercadoPago;
+use App\Services\PagoDeSena;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
 
@@ -25,6 +26,9 @@ class CobroDeSenas extends Component
     public ?string $errorConexion = null;
 
     public ?string $avisoConexion = null;
+
+    /** Clave secreta de las notificaciones (Sprint 8, HU5). Se vacía después de guardar. */
+    public string $claveWebhook = '';
 
     public string $sena_tipo = Negocio::SENA_NINGUNA;
 
@@ -98,11 +102,23 @@ class CobroDeSenas extends Component
         $this->avisoConexion = 'La conexión con Mercado Pago anda bien.';
     }
 
+    /** Guarda (o borra, si viene vacía) la clave secreta para verificar los avisos de Mercado Pago. */
+    public function guardarClaveWebhook(): void
+    {
+        $clave = trim($this->claveWebhook);
+        $this->negocio()->fill(['mp_webhook_secret' => $clave !== '' ? $clave : null])->save();
+        $this->claveWebhook = '';
+        $this->reset('errorConexion');
+        $this->avisoConexion = $clave !== ''
+            ? 'Guardamos la clave secreta: los avisos de Mercado Pago se van a verificar con ella.'
+            : 'Borramos la clave secreta de los avisos.';
+    }
+
     /** Quita las credenciales y apaga la seña (los turnos nuevos no piden pago). */
     public function desconectar(): void
     {
         $this->negocio()->fill([
-            'mp_access_token' => null, 'mp_cuenta' => null, 'mp_cuenta_prueba' => false, 'mp_verificado_at' => null,
+            'mp_access_token' => null, 'mp_webhook_secret' => null, 'mp_cuenta' => null, 'mp_cuenta_prueba' => false, 'mp_verificado_at' => null,
             'sena_tipo' => Negocio::SENA_NINGUNA,
         ])->save();
 
@@ -175,6 +191,8 @@ class CobroDeSenas extends Component
             'ejemplos' => Servicio::ofrecidos()->ordenados()->whereNotNull('precio')->take(4)->get()
                 ->map(fn (Servicio $s) => ['nombre' => $s->nombre, 'precio' => $s->precioTexto(), 'sena' => $previa->senaPara($s->precio)]),
             'sinPrecio' => Servicio::ofrecidos()->whereNull('precio')->count(),
+            'urlDeAvisos' => route('mercadopago.avisos'),
+            'avisosPublicos' => PagoDeSena::urlDeAvisos() !== null,
         ]);
     }
 

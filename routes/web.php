@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\CompartirController;
 use App\Http\Controllers\Admin\EstadoDelSistemaController;
+use App\Http\Controllers\AvisoMercadoPagoController;
 use App\Http\Controllers\InstaladorController;
 use App\Http\Controllers\InvitacionController;
 use App\Http\Controllers\ProfileController;
@@ -17,6 +18,9 @@ Route::get('/', function () {
 // Instalador web (Sprint 6, HU2): solo mientras el sistema no está instalado.
 Route::get('/instalar', [InstaladorController::class, 'show'])->name('instalar');
 Route::post('/instalar', [InstaladorController::class, 'store'])->middleware('throttle:10,1')->name('instalar.guardar');
+
+// Avisos de pago de Mercado Pago (webhook, Sprint 8 HU5). Público: Mercado Pago no inicia sesión.
+Route::post('/mercadopago/avisos', AvisoMercadoPagoController::class)->middleware('throttle:120,1')->name('mercadopago.avisos');
 
 // Manifest de la PWA (app instalable en celular y compu)
 Route::get('/manifest.webmanifest', PwaManifestController::class)->name('pwa.manifest');

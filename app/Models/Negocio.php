@@ -20,7 +20,7 @@ class Negocio extends Model
     protected $table = 'negocio';
 
     /** La credencial de Mercado Pago nunca sale en JSON ni en Livewire (Sprint 8, HU3). */
-    protected $hidden = ['mp_access_token'];
+    protected $hidden = ['mp_access_token', 'mp_webhook_secret'];
 
     protected $fillable = [
         'nombre', 'descripcion', 'telefono', 'email', 'direccion',
@@ -29,6 +29,7 @@ class Negocio extends Model
         ...self::REGLAS,
         ...self::REGLAS_SENA, // Sprint 8, HU3
         'mp_access_token', 'mp_cuenta', 'mp_cuenta_prueba', 'mp_verificado_at',
+        'mp_webhook_secret', // Sprint 8, HU5
     ];
 
     /** Columnas de las reglas de reserva (Sprint 3, HU1). */
@@ -177,6 +178,7 @@ class Negocio extends Model
             'sena_monto' => 'decimal:2',
             'sena_minutos_para_pagar' => 'integer',
             'mp_access_token' => 'encrypted', // cifrado con APP_KEY
+            'mp_webhook_secret' => 'encrypted',
             'mp_cuenta_prueba' => 'boolean',
             'mp_verificado_at' => 'immutable_datetime',
             'horas_para_cancelar' => 'integer',

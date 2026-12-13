@@ -35,6 +35,11 @@
             ? ['cantidad' => $cantidad, 'dia' => (clone $consulta)->orderBy('inicio')->value('inicio')]
             : null;
     }
+
+    // Sprint 8, HU5: señas que corresponde devolver (solo admin).
+    $senasADevolver = $usuario->isAdmin()
+        ? \App\Models\Turno::conSenaSinDevolver()->get()->filter(fn ($t) => $t->senaADevolver(\App\Models\Negocio::actual()))->count()
+        : 0;
 @endphp
 
 <x-app-layout>
@@ -47,6 +52,17 @@
     <div class="py-6 sm:py-12">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
             <p class="text-gray-700">Hola, {{ $usuario->name }}. ¿Qué querés hacer?</p>
+
+            @if ($senasADevolver > 0)
+                <a href="{{ route('agenda', ['vista' => 'lista']) }}"
+                   class="flex items-start gap-3 rounded-lg border border-sky-200 bg-sky-50 p-4 text-sky-900 hover:bg-sky-100">
+                    <x-icono nombre="currency-dollar" class="h-6 w-6 shrink-0" />
+                    <span>
+                        <span class="block font-semibold">{{ $senasADevolver === 1 ? 'Hay 1 seña para devolver' : 'Hay '.$senasADevolver.' señas para devolver' }}</span>
+                        <span class="block text-sm">De turnos cancelados. Devolvela desde la Agenda con un toque.</span>
+                    </span>
+                </a>
+            @endif
 
             @if ($sinMarcar)
                 <a href="{{ route('agenda', ['dia' => \Carbon\CarbonImmutable::parse($sinMarcar['dia'])->toDateString(), 'vista' => 'lista']) }}"

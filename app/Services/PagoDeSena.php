@@ -22,7 +22,11 @@ use Illuminate\Support\Facades\Log;
  * 4. revisarPendientes() (cron, cada minuto) confirma los que pagaron y cancela los vencidos:
  *    el horario se libera y se avisa a la lista de espera.
  *
- * Decisión D4: la confirmación no depende de un solo camino (vuelta, cron y, en el paso 5, webhook).
+ * 5. HU5: Mercado Pago avisa cada pago a /mercadopago/avisos (webhook) y procesarAviso() lo registra.
+ *    Un pago que llega tarde (turno ya liberado) recupera el turno si el horario sigue libre;
+ *    si no, queda la seña para devolver con devolver().
+ *
+ * Decisión D4: la confirmación no depende de un solo camino (vuelta, cron y webhook).
  */
 class PagoDeSena
 {
@@ -74,6 +78,12 @@ class PagoDeSena
             $datos['auto_return'] = 'approved';
         }
 
+        // HU5: avisos de pago (webhook). Solo con una dirección pública: Mercado Pago no llega a
+        // turnero.test ni a localhost (en Laragon alcanzan la vuelta y el cron).
+        if ($aviso = self::urlDeAvisos()) {
+            $datos['notification_url'] = $aviso;
+        }
+
         $preferencia = MercadoPago::conToken($negocio->mp_access_token)->crearPreferencia($datos, $negocio->mp_cuenta_prueba);
         $turno->update(['mp_preferencia_id' => $preferencia['id']]);
 
@@ -98,7 +108,96 @@ class PagoDeSena
             return false;
         }
 
-        return $this->darTurno($turno, $pago['id']);
+        return $this->registrarPago($turno, $pago['id']);
+    }
+
+    /**
+     * Registra una seña pagada. Si el turno esperaba el pago, lo da. Si ya se había cancelado por
+     * vencimiento (el pago llegó tarde), lo recupera si el horario sigue libre; si no, la seña
+     * queda para devolver (aparece en la Agenda).
+     */
+    public function registrarPago(Turno $turno, string $pagoId): bool
+    {
+        if ($turno->esperandoPago()) {
+            return $this->darTurno($turno, $pagoId);
+        }
+
+        if (! $turno->estaCancelado() || $turno->senaPagada()) {
+            return $turno->senaPagada();
+        }
+
+        if ($turno->cancelado_por === Turno::CANCELADO_POR_VENCIMIENTO && $this->horarioSigueLibre($turno)) {
+            $turno->update(['estado' => Turno::ESPERANDO_PAGO, 'cancelado_por' => null, 'cancelado_at' => null]);
+
+            return $this->darTurno($turno->refresh(), $pagoId);
+        }
+
+        $turno->update(['sena_pagada_at' => now(), 'mp_pago_id' => $pagoId]);
+
+        return true;
+    }
+
+    private function horarioSigueLibre(Turno $turno): bool
+    {
+        $servicio = app(ReservaDeTurnos::class)->servicioConDuracionDe($turno);
+
+        return (new Disponibilidad)->estaLibre($servicio, $turno->profesional, $turno->inicio);
+    }
+
+    /** Dirección del webhook, o null si el sitio no es público (http, .test, localhost). */
+    public static function urlDeAvisos(): ?string
+    {
+        $url = route('mercadopago.avisos', ['source_news' => 'webhooks']);
+        $host = (string) parse_url($url, PHP_URL_HOST);
+
+        if (! str_starts_with($url, 'https://') || $host === 'localhost' || str_ends_with($host, '.test') || filter_var($host, FILTER_VALIDATE_IP)) {
+            return null;
+        }
+
+        return $url;
+    }
+
+    /**
+     * Aviso de Mercado Pago (webhook, HU5): trae solo el número de pago. Se piden los datos a
+     * Mercado Pago con la credencial del negocio y, si es la seña aprobada de un turno, se registra.
+     * Devuelve el turno afectado (o null si el aviso no era de una seña).
+     *
+     * @throws MercadoPagoError
+     */
+    public function procesarAviso(string $pagoId): ?Turno
+    {
+        $pago = MercadoPago::conToken(Negocio::actual()->mp_access_token)->pago($pagoId);
+
+        if ($pago['estado'] !== 'approved' || ! preg_match('/^turnero-(\d+)$/', (string) $pago['referencia'], $m)) {
+            return null;
+        }
+
+        $turno = Turno::find((int) $m[1]);
+
+        if (! $turno || $turno->sena_monto === null || (float) $turno->sena_monto > $pago['monto'] + 0.01) {
+            return null;
+        }
+
+        $this->registrarPago($turno, $pago['id']);
+
+        return $turno->refresh();
+    }
+
+    /**
+     * Devuelve la seña completa por Mercado Pago y le avisa al cliente (botón "Devolver seña", HU5).
+     *
+     * @throws MercadoPagoError
+     */
+    public function devolver(Turno $turno): void
+    {
+        if (! $turno->senaPagada() || $turno->senaDevuelta() || ! $turno->mp_pago_id) {
+            return;
+        }
+
+        $devolucion = MercadoPago::conToken(Negocio::actual()->mp_access_token)->devolver($turno->mp_pago_id);
+
+        $turno->update(['sena_devuelta_at' => now(), 'mp_devolucion_id' => $devolucion]);
+        $turno->avisarAlCliente(TurnoActualizado::SENA_DEVUELTA);
     }
 
     /**
@@ -132,6 +231,24 @@ class PagoDeSena
                 $vencidos++;
             }
         });
+
+        // HU5: pagos que llegaron después de vencer (por si no llegó el aviso de Mercado Pago).
+        Turno::where('estado', Turno::CANCELADO)
+            ->where('cancelado_por', Turno::CANCELADO_POR_VENCIMIENTO)
+            ->whereNull('sena_pagada_at')
+            ->where('cancelado_at', '>', now()->subDay())
+            ->get()
+            ->each(function (Turno $turno) use (&$pagados) {
+                try {
+                    $pago = MercadoPago::conToken(Negocio::actual()->mp_access_token)->pagoAprobado(self::referencia($turno));
+                } catch (MercadoPagoError) {
+                    return;
+                }
+
+                if ($pago && (float) $turno->sena_monto <= $pago['monto'] + 0.01 && $this->registrarPago($turno, $pago['id'])) {
+                    $pagados++;
+                }
+            });
 
         return ['pagados' => $pagados, 'vencidos' => $vencidos];
     }

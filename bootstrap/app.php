@@ -25,6 +25,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Mientras el sistema no está instalado, todas las páginas llevan a /instalar.
         $middleware->web(append: [RedirigirAlInstalador::class]);
+
+        // Sprint 8, HU5: los avisos de Mercado Pago llegan de afuera, sin token CSRF.
+        // Son seguros igual: el pago se consulta siempre a Mercado Pago (ver AvisoMercadoPagoController).
+        $middleware->validateCsrfTokens(except: ['mercadopago/avisos']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

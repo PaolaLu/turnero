@@ -50,6 +50,28 @@
             <x-primary-button wire:loading.attr="disabled" wire:target="conectar">Probar y guardar</x-primary-button>
         </form>
 
+        {{-- Sprint 8, HU5: avisos de pago (webhook) --}}
+        @if ($conectado)
+            <details class="rounded-lg bg-gray-50 p-3 text-sm text-gray-700">
+                <summary class="cursor-pointer font-semibold text-gray-900">Avisos automáticos de pago (opcional)</summary>
+                <div class="mt-2 space-y-2">
+                    <p>El turnero ya le pide a Mercado Pago que avise cada pago a esta dirección, así el turno se confirma aunque el cliente cierre el navegador:</p>
+                    <p class="font-mono text-xs break-all bg-white rounded p-2 border">{{ $urlDeAvisos }}</p>
+                    @unless ($avisosPublicos)
+                        <p class="text-amber-800">Este sitio no es público todavía (por ejemplo, turnero.test): los avisos van a funcionar cuando esté en el hosting con https. Mientras tanto se confirma al volver de Mercado Pago o con la revisión automática de cada minuto.</p>
+                    @endunless
+                    <p>Para más seguridad, en Mercado Pago Developers entrá a tu aplicación, <strong>Webhooks</strong>, <strong>Configurar notificaciones</strong>, pegá esa dirección, marcá <strong>Pagos</strong> y guardá. Copiá la <strong>clave secreta</strong> y pegala acá:</p>
+                    <form wire:submit="guardarClaveWebhook" class="flex flex-col sm:flex-row gap-2">
+                        <x-text-input type="password" wire:model="claveWebhook" class="block w-full font-mono" autocomplete="off" placeholder="{{ $negocio->mp_webhook_secret ? 'Clave guardada (dejá vacío y guardá para borrarla)' : 'Clave secreta' }}" />
+                        <x-secondary-button type="submit">Guardar clave</x-secondary-button>
+                    </form>
+                    @if ($negocio->mp_webhook_secret)
+                        <p class="flex items-center gap-1 text-green-800"><x-icono nombre="check-circle" class="h-4 w-4" /> Los avisos se verifican con la clave secreta.</p>
+                    @endif
+                </div>
+            </details>
+        @endif
+
         {{-- Guía para sacar las credenciales --}}
         <details class="rounded-lg bg-gray-50 p-3 text-sm text-gray-700">
             <summary class="cursor-pointer font-semibold text-gray-900">¿Dónde consigo el Access Token?</summary>

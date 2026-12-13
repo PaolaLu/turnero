@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Exceptions\MercadoPagoError;
 use App\Exceptions\ReservaRechazada;
 use App\Models\Bloqueo;
 use App\Models\Negocio;
@@ -10,6 +11,7 @@ use App\Models\Turno;
 use App\Services\Disponibilidad;
 use App\Services\GrillaDeAgenda;
 use App\Services\ListaDeEspera;
+use App\Services\PagoDeSena;
 use App\Services\ReservaDeTurnos;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -155,6 +157,26 @@ class Agenda extends Component
             $turno->cancelar(Turno::CANCELADO_POR_NEGOCIO);
             $this->aviso = 'Turno cancelado. El horario quedó libre.';
         }
+    }
+
+    /** Botón "Devolver seña" (Sprint 8, HU5, solo admin): devuelve el pago completo por Mercado Pago. */
+    public function devolverSena(int $id, PagoDeSena $pagos): void
+    {
+        $turno = $this->turnoDelAdmin($id);
+
+        if (! $turno?->senaPagada() || $turno->senaDevuelta() || ! $turno->estaCancelado()) {
+            return;
+        }
+
+        try {
+            $pagos->devolver($turno);
+        } catch (MercadoPagoError $e) {
+            $this->aviso = 'No se pudo devolver la seña: '.$e->getMessage();
+
+            return;
+        }
+
+        $this->aviso = 'Listo: le devolvimos a '.$turno->cliente->name.' la seña de '.$turno->senaTexto().' y le avisamos por email.';
     }
 
     /** Botón "Atendido" (Sprint 8, HU1): admin en cualquier turno, profesional en los suyos. */
@@ -331,6 +353,11 @@ class Agenda extends Component
                 : (auth()->user()->profesional?->id ?? 0)),
             'turnos' => $turnos,
             'pendientes' => $pendientes,
+            // Sprint 8, HU5: señas que corresponde devolver (de cualquier día), solo para el admin.
+            'senasADevolver' => $esAdmin
+                ? Turno::conSenaSinDevolver()->with('cliente', 'servicio', 'profesional.user')->orderBy('inicio')->get()
+                    ->filter(fn (Turno $t) => $t->senaADevolver(Negocio::actual()))->values()
+                : collect(),
             'profesionales' => $esAdmin ? Profesional::with('user')->orderBy('id')->get() : collect(),
             'negocio' => Negocio::actual(),
         ]);

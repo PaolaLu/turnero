@@ -47,7 +47,7 @@
                         @endif
                         @if ($turno->clientePuedeCancelar($negocio))
                             <button type="button" wire:click="cancelar({{ $turno->id }})"
-                                    wire:confirm="¿Seguro que querés cancelar el turno del {{ $turno->cuandoTexto() }}?"
+                                    wire:confirm="¿Seguro que querés cancelar el turno del {{ $turno->cuandoTexto() }}?@if ($turno->senaPagada()) {{ $negocio->sena_devolucion === \App\Models\Negocio::DEVOLVER_A_TIEMPO ? 'Te devolvemos la seña de '.$turno->senaTexto().'.' : 'La seña de '.$turno->senaTexto().' no se devuelve.' }}@endif"
                                     class="inline-flex items-center gap-1 text-sm font-medium text-red-600 hover:text-red-800"><x-icono nombre="x-circle" class="h-4 w-4" /> Cancelar turno</button>
                         @endif
                     </div>
@@ -107,6 +107,12 @@
                         <div class="min-w-0">
                             <p class="text-sm font-medium text-gray-700">{{ $turno->cuandoTexto() }}</p>
                             <p class="text-sm text-gray-500">{{ $turno->servicio->nombre }} con {{ $turno->profesional->nombre() }}</p>
+                            {{-- Sprint 8, HU5 --}}
+                            @if ($turno->senaDevuelta())
+                                <p class="text-xs text-gray-500">Te devolvimos la seña de {{ $turno->senaTexto() }}.</p>
+                            @elseif ($turno->estaCancelado() && $turno->senaADevolver($negocio))
+                                <p class="text-xs text-sky-800">El negocio te va a devolver la seña de {{ $turno->senaTexto() }}.</p>
+                            @endif
                         </div>
                         <x-estado-turno :turno="$turno" para="cliente" />
                     </li>

@@ -31,6 +31,16 @@ class MercadoPagoSimulado extends MercadoPago
         return cache()->get(self::clave($referencia));
     }
 
+    public function pago(string $id): array
+    {
+        return ['id' => $id, 'estado' => null, 'referencia' => null, 'monto' => 0.0];
+    }
+
+    public function devolver(string $pagoId): string
+    {
+        return 'sim-devolucion-'.$pagoId;
+    }
+
     /** El botón "Aprobar pago" del simulador. */
     public static function aprobar(string $referencia, float $monto): void
     {
