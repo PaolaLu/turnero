@@ -59,7 +59,7 @@ test('la base ya no tiene columnas de Mercado Pago, pero conserva las de la señ
         ->and(Schema::hasColumns('turnos', ['sena_monto', 'sena_pagada_at', 'sena_devuelta_at']))->toBeTrue();
 });
 
-test('con la regla de seña guardada, por ahora se reserva sin seña y salen los emails de siempre', function () {
+test('con la regla de seña pero sin datos para transferir, se reserva sin seña y salen los emails de siempre', function () {
     $turno = app(ReservaDeTurnos::class)->reservar($this->cliente, $this->corte, $this->ana, CarbonImmutable::parse('2026-12-08 09:00'));
 
     expect(Negocio::actual()->cobraSena())->toBeFalse()

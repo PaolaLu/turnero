@@ -87,7 +87,7 @@ class ReservaDeTurnos
                     default => Turno::CONFIRMADO,
                 },
                 'sena_monto' => $sena,
-                'sena_vence_at' => $sena !== null ? now()->addMinutes($negocio->sena_minutos_para_pagar) : null,
+                'sena_vence_at' => $sena !== null ? now()->addHours($negocio->sena_horas_para_pagar) : null,
             ]);
         });
 

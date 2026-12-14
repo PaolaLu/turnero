@@ -4,18 +4,33 @@ namespace App\Livewire\Admin;
 
 use App\Models\Negocio;
 use App\Models\Servicio;
+use App\Support\Cbu;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
 
 /**
- * Pantalla "Cobro de señas" (Sprint 8, HU3, solo admin).
+ * Pantalla "Cobro de señas" (Sprint 8, HU3; Sprint 9, HU2. Solo admin).
  *
- * Sprint 9, paso 1: se quitó Mercado Pago. Quedan las reglas de la seña (sin seña, porcentaje
- * o monto fijo; devolución). La seña no se puede activar hasta cargar los datos para transferir
- * (alias o CBU/CVU), que llegan en el paso 2 (ver Negocio::tieneDatosParaTransferir()).
+ * Desde el Sprint 9 no hay Mercado Pago: el cliente transfiere la seña y el admin la registra.
+ * 1) Datos para transferir: alias y/o CBU/CVU (al menos uno), titular, banco o billetera e
+ *    instrucciones. Se validan el formato del alias y los dígitos verificadores del CBU/CVU.
+ * 2) Reglas de la seña: sin seña, porcentaje o monto fijo; plazo para mandarla; devolución.
+ *    La seña no se puede activar sin datos para transferir.
  */
 class CobroDeSenas extends Component
 {
+    // 1. Datos para transferir
+    public string $transferencia_alias = '';
+
+    public string $transferencia_cbu = '';
+
+    public string $transferencia_titular = '';
+
+    public string $transferencia_banco = '';
+
+    public string $transferencia_instrucciones = '';
+
+    // 2. Reglas de la seña
     public string $sena_tipo = Negocio::SENA_NINGUNA;
 
     public int $sena_porcentaje = 30;
@@ -23,14 +38,54 @@ class CobroDeSenas extends Component
     /** Texto del campo (puede venir vacío o con punto de miles). */
     public string $sena_monto = '';
 
+    public int $sena_horas_para_pagar = 24;
+
     public string $sena_devolucion = Negocio::DEVOLVER_A_TIEMPO;
 
     public function mount(): void
     {
         $negocio = Negocio::actual();
 
-        $this->fill($negocio->only(['sena_tipo', 'sena_porcentaje', 'sena_devolucion']));
+        $this->fill($negocio->only(['sena_tipo', 'sena_porcentaje', 'sena_horas_para_pagar', 'sena_devolucion']));
         $this->sena_monto = $negocio->sena_monto !== null ? (string) (int) $negocio->sena_monto : '';
+
+        foreach (Negocio::DATOS_TRANSFERENCIA as $campo) {
+            $this->{$campo} = (string) $negocio->{$campo};
+        }
+    }
+
+    /** "Guardar datos" de la sección 1. */
+    public function guardarDatos(): void
+    {
+        foreach (Negocio::DATOS_TRANSFERENCIA as $campo) {
+            $this->{$campo} = trim($this->{$campo});
+        }
+        $this->transferencia_cbu = Cbu::limpiar($this->transferencia_cbu);
+
+        $this->validate([
+            // Alias de BCRA: de 6 a 20 caracteres, letras sin acentos, números, puntos y guiones.
+            'transferencia_alias' => ['nullable', 'regex:/^[A-Za-z0-9.\-]{6,20}$/', 'required_without:transferencia_cbu'],
+            'transferencia_cbu' => ['nullable', 'digits:22', function ($atributo, $valor, $falla) {
+                if (! Cbu::esValido($valor)) {
+                    $falla('El CBU/CVU no es válido: revisá que esté bien copiado.');
+                }
+            }],
+            'transferencia_titular' => ['nullable', 'string', 'max:100'],
+            'transferencia_banco' => ['nullable', 'string', 'max:60'],
+            'transferencia_instrucciones' => ['nullable', 'string', 'max:500'],
+        ], [
+            'transferencia_alias.regex' => 'El alias tiene de 6 a 20 caracteres: letras sin acentos, números, puntos o guiones.',
+            'transferencia_alias.required_without' => 'Cargá el alias o el CBU/CVU (al menos uno).',
+            'transferencia_cbu.digits' => 'El CBU/CVU tiene 22 números.',
+            'transferencia_titular.max' => 'El nombre del titular es demasiado largo (máximo 100 letras).',
+            'transferencia_banco.max' => 'El nombre del banco es demasiado largo (máximo 60 letras).',
+            'transferencia_instrucciones.max' => 'Las instrucciones son demasiado largas (máximo 500 letras).',
+        ]);
+
+        $datos = collect(Negocio::DATOS_TRANSFERENCIA)->mapWithKeys(fn ($campo) => [$campo => $this->{$campo} !== '' ? $this->{$campo} : null]);
+        $this->negocio()->fill($datos->all())->save();
+
+        $this->dispatch('datos-guardados');
     }
 
     protected function rules(): array
@@ -39,6 +94,7 @@ class CobroDeSenas extends Component
             'sena_tipo' => ['required', Rule::in(array_keys(Negocio::OPCIONES_SENA_TIPO))],
             'sena_porcentaje' => ['required', 'integer', Rule::in(array_keys(Negocio::OPCIONES_SENA_PORCENTAJE))],
             'sena_monto' => [Rule::requiredIf($this->sena_tipo === Negocio::SENA_FIJA), 'nullable', 'integer', 'min:100', 'max:10000000'],
+            'sena_horas_para_pagar' => ['required', 'integer', Rule::in(array_keys(Negocio::OPCIONES_HORAS_PARA_PAGAR))],
             'sena_devolucion' => ['required', Rule::in(array_keys(Negocio::OPCIONES_DEVOLUCION))],
         ];
     }
@@ -54,6 +110,7 @@ class CobroDeSenas extends Component
         ];
     }
 
+    /** "Guardar" de la sección 2. */
     public function guardar(): void
     {
         // "5.000" o "$ 5000" -> "5000"
@@ -63,7 +120,7 @@ class CobroDeSenas extends Component
         $negocio = $this->negocio();
 
         if ($this->sena_tipo !== Negocio::SENA_NINGUNA && ! $negocio->tieneDatosParaTransferir()) {
-            $this->addError('sena_tipo', 'Primero cargá tus datos para transferir (alias o CBU/CVU).');
+            $this->addError('sena_tipo', 'Primero cargá tus datos para transferir (alias o CBU/CVU) y tocá "Guardar datos".');
 
             return;
         }
@@ -72,6 +129,7 @@ class CobroDeSenas extends Component
             'sena_tipo' => $this->sena_tipo,
             'sena_porcentaje' => $this->sena_porcentaje,
             'sena_monto' => $this->sena_monto !== '' ? (int) $this->sena_monto : null,
+            'sena_horas_para_pagar' => $this->sena_horas_para_pagar,
             'sena_devolucion' => $this->sena_devolucion,
         ])->save();
 

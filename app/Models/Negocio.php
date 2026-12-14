@@ -25,6 +25,7 @@ class Negocio extends Model
         'whatsapp', // Sprint 7, HU3
         ...self::REGLAS,
         ...self::REGLAS_SENA, // Sprint 8, HU3
+        ...self::DATOS_TRANSFERENCIA, // Sprint 9, HU2
     ];
 
     /** Columnas de las reglas de reserva (Sprint 3, HU1). */
@@ -39,8 +40,16 @@ class Negocio extends Model
 
     /** Columnas de la seña (Sprint 8, HU3). Se guardan desde "Cobro de señas", no desde las reglas. */
     public const REGLAS_SENA = [
-        'sena_tipo', 'sena_porcentaje', 'sena_monto', 'sena_minutos_para_pagar', 'sena_devolucion',
+        'sena_tipo', 'sena_porcentaje', 'sena_monto', 'sena_horas_para_pagar', 'sena_devolucion',
     ];
+
+    /** Datos para que el cliente transfiera la seña (Sprint 9, HU2). Hace falta alias o CBU/CVU. */
+    public const DATOS_TRANSFERENCIA = [
+        'transferencia_alias', 'transferencia_cbu', 'transferencia_titular', 'transferencia_banco', 'transferencia_instrucciones',
+    ];
+
+    /** Tiempo para mandar la seña (Sprint 9, decisión D2). Al vencer, se avisa al admin y él decide. */
+    public const OPCIONES_HORAS_PARA_PAGAR = [2 => '2 horas', 12 => '12 horas', 24 => '24 horas', 48 => '48 horas'];
 
     public const SENA_NINGUNA = 'ninguna';
 
@@ -86,7 +95,7 @@ class Negocio extends Model
         // Sprint 8, HU3
         'sena_tipo' => self::SENA_NINGUNA,
         'sena_porcentaje' => 30,
-        'sena_minutos_para_pagar' => 15,
+        'sena_horas_para_pagar' => 24, // Sprint 9, HU2
         'sena_devolucion' => self::DEVOLVER_A_TIEMPO,
     ];
 
@@ -168,7 +177,7 @@ class Negocio extends Model
             // Sprint 8, HU3
             'sena_porcentaje' => 'integer',
             'sena_monto' => 'decimal:2',
-            'sena_minutos_para_pagar' => 'integer',
+            'sena_horas_para_pagar' => 'integer',
             'horas_para_cancelar' => 'integer',
             'turnos_futuros_maximo' => 'integer',
             'horas_recordatorio' => 'integer',
@@ -181,14 +190,10 @@ class Negocio extends Model
         return $this->confirmacion === self::CONFIRMACION_MANUAL;
     }
 
-    /**
-     * ¿Ya cargó los datos para que el cliente le transfiera la seña?
-     * Sprint 9, paso 1: Mercado Pago se quitó y los datos (alias, CBU/CVU) llegan en el paso 2.
-     * Hasta entonces devuelve false, así ningún turno queda esperando una seña que no se puede pagar.
-     */
+    /** ¿Ya cargó a dónde transferirle la seña? Alcanza con el alias o con el CBU/CVU (Sprint 9, HU2). */
     public function tieneDatosParaTransferir(): bool
     {
-        return false;
+        return filled($this->transferencia_alias) || filled($this->transferencia_cbu);
     }
 
     /** ¿Se cobra seña al reservar? Hace falta la regla y los datos para transferir (Sprint 9). */
